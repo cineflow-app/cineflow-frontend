@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Download, Loader2, Plus, Search, Shield, Trash2 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
+import { SmartImage } from '@/components/ui/SmartImage';
 import type { ArchiveMovieItem, Movie } from '@/types';
 
 export default function AdminPage() {
@@ -183,11 +184,20 @@ export default function AdminPage() {
                 key={item.identifier}
                 className="flex items-center justify-between gap-3 rounded-xl border border-sky-200/12 bg-[#040a1a]/75 p-3"
               >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-white">{item.title}</p>
-                  <p className="text-xs text-slate-400">
-                    {item.releaseYear} • {item.downloads.toLocaleString('vi-VN')} lượt xem
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-sky-200/15 bg-slate-900">
+                    <SmartImage
+                      src={item.posterUrl}
+                      alt={item.title}
+                      fallbackSrc="/images/fallback-poster.svg"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-white">{item.title}</p>
+                    <p className="text-xs text-slate-400">
+                      {item.releaseYear} • {item.downloads.toLocaleString('vi-VN')} lượt xem
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -288,12 +298,21 @@ export default function AdminPage() {
         <h2 className="mb-4 text-lg font-semibold text-white">Danh sách phim ({movies.length})</h2>
         <div className="divide-y divide-sky-200/10">
           {movies.map((m) => (
-            <div key={m.id} className="flex items-center justify-between py-3">
-              <div>
-                <p className="font-medium text-white">{m.title}</p>
-                <p className="text-xs text-slate-400">
-                  /{m.slug} • {m.releaseYear}
-                </p>
+            <div key={m.id} className="flex items-center justify-between gap-3 py-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-sky-200/15 bg-slate-900">
+                  <SmartImage
+                    src={m.posterUrl}
+                    alt={m.title}
+                    fallbackSrc="/images/fallback-poster.svg"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-white">{m.title}</p>
+                  <p className="text-xs text-slate-400">
+                    /{m.slug} • {m.releaseYear}
+                  </p>
+                </div>
               </div>
               <button
                 onClick={() => handleDelete(m.id)}

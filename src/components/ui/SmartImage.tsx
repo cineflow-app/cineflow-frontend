@@ -33,6 +33,7 @@ export function SmartImage({
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
+        referrerPolicy="no-referrer"
         onLoad={() => setLoaded(true)}
         onError={() => {
           if (currentSrc !== fallbackSrc) {

@@ -375,10 +375,19 @@ export function QuickPreviewModal({ target, onClose }: QuickPreviewModalProps) {
                     {tmdbDetail.cast.slice(0, 4).map((c) => (
                       <div
                         key={c.id}
-                        className="rounded-xl border border-sky-200/10 bg-[#040a1a]/70 p-2.5"
+                        className="flex items-center gap-2.5 rounded-xl border border-sky-200/10 bg-[#040a1a]/70 p-2"
                       >
-                        <p className="line-clamp-1 text-xs font-semibold text-white">{c.name}</p>
-                        <p className="line-clamp-1 text-[11px] text-slate-400">{c.character}</p>
+                        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-sky-200/20 bg-slate-900">
+                          <SmartImage
+                            src={c.profileUrl || '/images/fallback-poster.svg'}
+                            alt={c.name}
+                            fallbackSrc="/images/fallback-poster.svg"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="line-clamp-1 text-xs font-semibold text-white">{c.name}</p>
+                          <p className="line-clamp-1 text-[11px] text-slate-400">{c.character}</p>
+                        </div>
                       </div>
                     ))}
                   </div>

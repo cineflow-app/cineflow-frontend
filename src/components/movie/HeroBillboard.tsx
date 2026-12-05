@@ -104,18 +104,31 @@ export function HeroBillboard({ movies, onPreview }: HeroBillboardProps) {
       </div>
 
       {slides.length > 1 && (
-        <div className="relative z-10 flex items-center justify-between border-t border-sky-200/10 bg-[#040a1a]/45 px-7 py-3 backdrop-blur-md sm:px-12">
-          <div className="flex items-center gap-2">
+        <div className="relative z-10 flex items-center justify-between gap-4 border-t border-sky-200/10 bg-[#040a1a]/55 px-7 py-3 backdrop-blur-md sm:px-12">
+          <div className="no-scrollbar flex items-center gap-2.5 overflow-x-auto">
             {slides.map((s, i) => (
               <button
                 key={s.id}
                 type="button"
                 aria-label={`Chuyển đến phim nổi bật ${s.title}`}
                 onClick={() => setIndex(i)}
-                className={`h-1.5 rounded-full transition-all ${
-                  i === index ? 'w-8 bg-sky-300 shadow-[0_0_12px_rgba(125,211,252,0.8)]' : 'w-2 bg-slate-500/70 hover:bg-sky-200/60'
+                className={`group flex shrink-0 items-center gap-2 rounded-full border p-1 pr-3 transition-all ${
+                  i === index
+                    ? 'border-sky-300/60 bg-sky-300/15 shadow-[0_0_16px_rgba(125,211,252,0.28)]'
+                    : 'border-sky-200/12 bg-slate-900/55 opacity-70 hover:border-sky-300/35 hover:opacity-100'
                 }`}
-              />
+              >
+                <div className="h-7 w-7 overflow-hidden rounded-full border border-sky-200/25 bg-slate-900">
+                  <SmartImage
+                    src={s.posterUrl}
+                    alt={s.title}
+                    fallbackSrc="/images/fallback-poster.svg"
+                  />
+                </div>
+                <span className="hidden max-w-[110px] truncate text-xs font-medium text-sky-100 md:inline">
+                  {s.title}
+                </span>
+              </button>
             ))}
           </div>
           <div className="flex items-center gap-1.5">
