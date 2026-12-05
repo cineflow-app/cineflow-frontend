@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   ChevronLeft,
@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
-import { ArchiveMovieCard, TmdbMovieCard } from '@/components/movie/ExternalMovieCards';
+import { TmdbMovieCard } from '@/components/movie/ExternalMovieCards';
+import { InfiniteArchiveFeed } from '@/components/movie/InfiniteArchiveFeed';
 import { QuickPreviewModal } from '@/components/movie/QuickPreviewModal';
 import { MovieGridSkeleton } from '@/components/ui/Skeletons';
 import type { ArchiveMovieItem, PreviewTarget, TmdbMovieSummary } from '@/types';
@@ -65,13 +66,6 @@ export function ExploreClient({
 
   const [archiveCategory, setArchiveCategory] = useState<string>(initialCategory);
   const [archiveSearch, setArchiveSearch] = useState('');
-  const [archivePage, setArchivePage] = useState(1);
-  const [archiveTotalPages, setArchiveTotalPages] = useState(initialArchiveTotalPages);
-  const [archiveTotal, setArchiveTotal] = useState(initialArchiveTotal);
-  const [archiveMovies, setArchiveMovies] = useState<ArchiveMovieItem[]>(initialArchiveMovies);
-  const [archiveLoading, setArchiveLoading] = useState(initialArchiveMovies.length === 0);
-  const [archiveError, setArchiveError] = useState<string | null>(null);
-  const skippedInitialArchiveFetch = useRef(false);
 
   const [tmdbConfigured, setTmdbConfigured] = useState<boolean | null>(initialTmdbConfigured);
   const [tmdbCategory, setTmdbCategory] = useState<string>('trending');
@@ -81,63 +75,6 @@ export function ExploreClient({
   const [tmdbMovies, setTmdbMovies] = useState<TmdbMovieSummary[]>([]);
   const [tmdbLoading, setTmdbLoading] = useState(false);
   const [tmdbError, setTmdbError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (activeTab !== 'archive') return;
-    if (
-      initialArchiveMovies.length > 0 &&
-      archiveCategory === 'all' &&
-      !archiveSearch.trim() &&
-      archivePage === 1 &&
-      !skippedInitialArchiveFetch.current
-    ) {
-      skippedInitialArchiveFetch.current = true;
-      return;
-    }
-
-    const controller = new AbortController();
-    setArchiveLoading(true);
-    setArchiveError(null);
-
-    const params = new URLSearchParams({
-      category: archiveCategory,
-      page: String(archivePage),
-      limit: '20',
-    });
-    if (archiveSearch.trim()) params.set('q', archiveSearch.trim());
-
-    const run = () => {
-      void apiFetch<{
-        movies: ArchiveMovieItem[];
-        total: number;
-        page: number;
-        totalPages: number;
-      }>(`/api/catalog/archive?${params.toString()}`, { signal: controller.signal })
-        .then((d) => {
-          setArchiveMovies(d.movies);
-          setArchiveTotal(d.total);
-          setArchiveTotalPages(d.totalPages);
-        })
-        .catch((err) => {
-          if ((err as Error)?.name === 'AbortError') return;
-          setArchiveError(
-            err instanceof ApiError ? err.message : 'Không thể tải kho phim Internet Archive.',
-          );
-        })
-        .finally(() => setArchiveLoading(false));
-    };
-
-    if (archiveSearch.trim()) {
-      const timer = setTimeout(run, 260);
-      return () => {
-        clearTimeout(timer);
-        controller.abort();
-      };
-    }
-
-    run();
-    return () => controller.abort();
-  }, [activeTab, archiveCategory, archiveSearch, archivePage, initialArchiveMovies.length]);
 
   useEffect(() => {
     if (activeTab !== 'tmdb') return;
@@ -236,17 +173,14 @@ export function ExploreClient({
                 <input
                   type="text"
                   value={archiveSearch}
-                  onChange={(e) => {
-                    setArchiveSearch(e.target.value);
-                    setArchivePage(1);
-                  }}
+                  onChange={(e) => setArchiveSearch(e.target.value)}
                   placeholder="Tìm phim kinh điển (vd: Night of the Living Dead, Chaplin, Space, Batman...)"
                   className="w-full rounded-full border border-sky-200/15 bg-[#050d21]/85 py-2.5 pr-4 pl-10 text-sm text-white placeholder-slate-400 outline-none transition focus:border-sky-300/60"
                 />
               </div>
-              {archiveTotal > 0 && (
+              {initialArchiveTotal > 0 && (
                 <span className="shrink-0 text-xs text-sky-200/80">
-                  Tìm thấy {archiveTotal.toLocaleString('vi-VN')} tựa phim
+                  Kho mở hơn {initialArchiveTotal.toLocaleString('vi-VN')} tựa phim
                 </span>
               )}
             </div>
@@ -256,10 +190,7 @@ export function ExploreClient({
                 <button
                   key={c.id}
                   type="button"
-                  onClick={() => {
-                    setArchiveCategory(c.id);
-                    setArchivePage(1);
-                  }}
+                  onClick={() => setArchiveCategory(c.id)}
                   className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-medium transition ${
                     archiveCategory === c.id
                       ? 'starlight-btn font-semibold'
@@ -272,55 +203,22 @@ export function ExploreClient({
             </div>
           </div>
 
-          {archiveError && (
-            <div className="rounded-2xl border border-rose-400/35 bg-rose-950/50 px-5 py-4 text-sm text-rose-200">
-              {archiveError}
-            </div>
-          )}
-
-          {archiveLoading ? (
-            <MovieGridSkeleton count={10} />
-          ) : archiveMovies.length === 0 ? (
-            <div className="glass-panel rounded-2xl py-16 text-center text-slate-400">
-              Không tìm thấy phim nào khớp từ khóa này trên Internet Archive.
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                {archiveMovies.map((m) => (
-                  <ArchiveMovieCard
-                    key={m.identifier}
-                    movie={m}
-                    onPreview={(movie) => setPreviewTarget({ kind: 'archive', movie })}
-                  />
-                ))}
-              </div>
-
-              <div className="flex items-center justify-center gap-3 pt-2">
-                <button
-                  type="button"
-                  disabled={archivePage <= 1}
-                  onClick={() => setArchivePage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 rounded-full border border-sky-200/20 bg-[#071229]/80 px-4 py-2 text-xs font-medium text-sky-100 transition hover:border-sky-300/45 disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  Trang trước
-                </button>
-                <span className="text-xs text-slate-300">
-                  Trang <strong className="text-sky-200">{archivePage}</strong> / {archiveTotalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={archivePage >= archiveTotalPages}
-                  onClick={() => setArchivePage((p) => Math.min(archiveTotalPages, p + 1))}
-                  className="inline-flex items-center gap-1 rounded-full border border-sky-200/20 bg-[#071229]/80 px-4 py-2 text-xs font-medium text-sky-100 transition hover:border-sky-300/45 disabled:opacity-40"
-                >
-                  Trang sau
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </>
-          )}
+          <InfiniteArchiveFeed
+            category={archiveCategory}
+            searchQuery={archiveSearch}
+            initialMovies={
+              archiveCategory === 'all' && !archiveSearch.trim() ? initialArchiveMovies : []
+            }
+            initialTotal={
+              archiveCategory === 'all' && !archiveSearch.trim() ? initialArchiveTotal : 0
+            }
+            initialTotalPages={
+              archiveCategory === 'all' && !archiveSearch.trim() ? initialArchiveTotalPages : 500
+            }
+            title=""
+            subtitle=""
+            onPreview={(movie) => setPreviewTarget({ kind: 'archive', movie })}
+          />
         </section>
       )}
 

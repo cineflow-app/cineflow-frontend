@@ -21,6 +21,7 @@ import { HeroBillboard } from '@/components/movie/HeroBillboard';
 import { MovieRow } from '@/components/movie/MovieRow';
 import { QuickPreviewModal } from '@/components/movie/QuickPreviewModal';
 import { ArchiveMovieCard, TmdbMovieCard } from '@/components/movie/ExternalMovieCards';
+import { InfiniteArchiveFeed } from '@/components/movie/InfiniteArchiveFeed';
 import { HeroSkeleton, MovieGridSkeleton } from '@/components/ui/Skeletons';
 import type {
   ArchiveHomeRow,
@@ -353,6 +354,18 @@ export function HomeClient({
               ))}
             </div>
           )}
+
+          {search.trim() && (
+            <div className="border-t border-sky-200/10 pt-8">
+              <InfiniteArchiveFeed
+                category="all"
+                searchQuery={search.trim()}
+                title={`Kết quả mở rộng trên kho 30.000+ phim miễn phí cho "${search.trim()}"`}
+                subtitle="Xem Full trực tiếp không giới hạn từ Internet Archive"
+                onPreview={(movie) => setPreviewTarget({ kind: 'archive', movie })}
+              />
+            </div>
+          )}
         </section>
       ) : (
         <div className="space-y-11">
@@ -470,6 +483,17 @@ export function HomeClient({
               ))}
             </MovieRow>
           ))}
+
+          {/* Infinite Scroll 30,000+ Free Full Movies right on Home Page */}
+          <div className="border-t border-sky-200/10 pt-8">
+            <InfiniteArchiveFeed
+              category="all"
+              initialTotal={archiveTotalAvailable}
+              title="Kho Phim Vô Hạn — Xem Full Miễn Phí"
+              subtitle="Cuộn xuống để tự động tải thêm liên tục từ hơn 30.000+ bộ phim thật"
+              onPreview={(movie) => setPreviewTarget({ kind: 'archive', movie })}
+            />
+          </div>
         </div>
       )}
 
