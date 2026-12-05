@@ -1,0 +1,197 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  Bookmark,
+  Clock,
+  LogOut,
+  Menu,
+  Shield,
+  Sparkles,
+  User as UserIcon,
+  X,
+} from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+
+export function Navbar() {
+  const { user, logout } = useAuth();
+  const pathname = usePathname();
+  const router = useRouter();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const handleLogout = async () => {
+    await logout();
+    setMobileOpen(false);
+    router.push('/');
+    router.refresh();
+  };
+
+  const navLinkClass = (href: string) =>
+    `flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-all ${
+      pathname === href
+        ? 'bg-sky-300/15 text-sky-200 ring-1 ring-sky-300/30 shadow-[0_0_16px_rgba(125,211,252,0.18)]'
+        : 'text-slate-300 hover:bg-sky-200/5 hover:text-sky-100'
+    }`;
+
+  return (
+    <header className="sticky top-0 z-50 border-b border-sky-200/12 bg-[#040a1a]/75 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-6">
+          <Link
+            href="/"
+            className="group flex items-center gap-2 text-xl font-bold tracking-tight text-white"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-300/15 text-sky-300 ring-1 ring-sky-300/30 transition group-hover:shadow-[0_0_18px_rgba(125,211,252,0.4)]">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <span>
+              Cine<span className="text-sky-300">Flow</span>
+            </span>
+          </Link>
+
+          <nav className="hidden items-center gap-1.5 md:flex">
+            <Link href="/" className={navLinkClass('/')}>
+              Trang chủ
+            </Link>
+            {user && (
+              <>
+                <Link href="/history" className={navLinkClass('/history')}>
+                  <Clock className="h-4 w-4" />
+                  Lịch sử xem
+                </Link>
+                <Link href="/watchlist" className={navLinkClass('/watchlist')}>
+                  <Bookmark className="h-4 w-4" />
+                  Yêu thích
+                </Link>
+              </>
+            )}
+            {user?.role === 'ADMIN' && (
+              <Link href="/admin" className={navLinkClass('/admin')}>
+                <Shield className="h-4 w-4" />
+                Quản trị
+              </Link>
+            )}
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          {user ? (
+            <>
+              <div className="hidden items-center gap-2 rounded-full border border-sky-200/15 bg-sky-950/50 px-3.5 py-1.5 text-xs text-sky-100 sm:flex">
+                <UserIcon className="h-3.5 w-3.5 text-sky-300" />
+                <span>{user.name}</span>
+                {user.role === 'ADMIN' && (
+                  <span className="rounded-full bg-sky-300/20 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
+                    ADMIN
+                  </span>
+                )}
+              </div>
+              <button
+                onClick={handleLogout}
+                className="hidden items-center gap-1.5 rounded-full border border-sky-200/15 bg-slate-900/60 px-3.5 py-1.5 text-sm text-slate-200 transition hover:border-sky-300/35 hover:bg-sky-950/60 hover:text-white sm:flex"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Đăng xuất</span>
+              </button>
+            </>
+          ) : (
+            <div className="hidden items-center gap-2 sm:flex">
+              <Link
+                href="/login"
+                className="rounded-full px-4 py-1.5 text-sm font-medium text-slate-300 transition hover:bg-sky-200/10 hover:text-white"
+              >
+                Đăng nhập
+              </Link>
+              <Link
+                href="/register"
+                className="starlight-btn rounded-full px-4 py-1.5 text-sm font-semibold transition"
+              >
+                Đăng ký
+              </Link>
+            </div>
+          )}
+
+          <button
+            type="button"
+            aria-label="Mở menu điều hướng"
+            onClick={() => setMobileOpen((v) => !v)}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-200/15 bg-slate-900/60 text-sky-200 md:hidden"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="border-t border-sky-200/10 bg-[#050d21]/95 px-4 py-4 backdrop-blur-xl md:hidden">
+          <div className="flex flex-col gap-2">
+            <Link href="/" onClick={() => setMobileOpen(false)} className={navLinkClass('/')}>
+              Trang chủ
+            </Link>
+            {user && (
+              <>
+                <Link
+                  href="/history"
+                  onClick={() => setMobileOpen(false)}
+                  className={navLinkClass('/history')}
+                >
+                  <Clock className="h-4 w-4" />
+                  Lịch sử xem
+                </Link>
+                <Link
+                  href="/watchlist"
+                  onClick={() => setMobileOpen(false)}
+                  className={navLinkClass('/watchlist')}
+                >
+                  <Bookmark className="h-4 w-4" />
+                  Yêu thích
+                </Link>
+              </>
+            )}
+            {user?.role === 'ADMIN' && (
+              <Link
+                href="/admin"
+                onClick={() => setMobileOpen(false)}
+                className={navLinkClass('/admin')}
+              >
+                <Shield className="h-4 w-4" />
+                Quản trị
+              </Link>
+            )}
+            <div className="mt-2 border-t border-sky-200/10 pt-3">
+              {user ? (
+                <button
+                  onClick={handleLogout}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-sky-200/15 bg-sky-950/40 py-2 text-sm text-sky-100"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Đăng xuất ({user.name})
+                </button>
+              ) : (
+                <div className="flex gap-2">
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex-1 rounded-xl border border-sky-200/15 py-2 text-center text-sm text-slate-200"
+                  >
+                    Đăng nhập
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileOpen(false)}
+                    className="starlight-btn flex-1 rounded-xl py-2 text-center text-sm font-semibold"
+                  >
+                    Đăng ký
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

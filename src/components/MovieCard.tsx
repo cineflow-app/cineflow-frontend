@@ -1,0 +1,89 @@
+import Link from 'next/link';
+import { Play, Star } from 'lucide-react';
+import { formatDuration } from '@/lib/api';
+import type { Movie } from '@/types';
+
+interface MovieCardProps {
+  movie: Movie;
+  progressSeconds?: number;
+  durationSeconds?: number;
+  directWatch?: boolean;
+}
+
+export function MovieCard({
+  movie,
+  progressSeconds,
+  durationSeconds,
+  directWatch = false,
+}: MovieCardProps) {
+  const total = durationSeconds || movie.durationSeconds || 1;
+  const pct =
+    typeof progressSeconds === 'number'
+      ? Math.min(100, Math.round((progressSeconds / total) * 100))
+      : null;
+
+  const href = directWatch ? `/watch/${movie.slug}` : `/movies/${movie.slug}`;
+
+  return (
+    <Link
+      href={href}
+      className="glass-panel group relative flex flex-col overflow-hidden rounded-2xl transition duration-300 hover:-translate-y-1.5 hover:border-sky-300/35 hover:shadow-[0_12px_36px_rgba(56,189,248,0.16)]"
+    >
+      <div className="relative aspect-[2/3] w-full overflow-hidden bg-slate-900">
+        <img
+          src={movie.posterUrl}
+          alt={movie.title}
+          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+          loading="lazy"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#040a1a] via-[#040a1a]/15 to-transparent opacity-85" />
+
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full border border-sky-200/20 bg-[#040a1a]/75 px-2.5 py-0.5 text-xs font-semibold text-sky-200 backdrop-blur-md">
+          <Star className="h-3 w-3 fill-sky-300 text-sky-300" />
+          {movie.rating.toFixed(1)}
+        </div>
+
+        <div className="absolute inset-0 flex items-center justify-center opacity-0 transition duration-300 group-hover:opacity-100">
+          <div className="starlight-btn flex h-12 w-12 items-center justify-center rounded-full transition group-hover:scale-105">
+            <Play className="ml-0.5 h-5 w-5 fill-[#030a18] text-[#030a18]" />
+          </div>
+        </div>
+
+        {pct !== null && (
+          <div className="absolute right-0 bottom-0 left-0 h-1.5 bg-slate-900/90">
+            <div
+              className="h-full bg-gradient-to-r from-sky-400 to-cyan-200 shadow-[0_0_10px_rgba(125,211,252,0.8)] transition-all"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col gap-1.5 p-3.5">
+        <h3 className="line-clamp-1 text-sm font-semibold text-slate-100 transition group-hover:text-sky-200">
+          {movie.title}
+        </h3>
+        <div className="flex items-center justify-between text-xs text-slate-400">
+          <span>{movie.releaseYear}</span>
+          <span className="text-sky-200/75">
+            {typeof progressSeconds === 'number'
+              ? `${formatDuration(progressSeconds)} / ${formatDuration(total)}`
+              : formatDuration(movie.durationSeconds)}
+          </span>
+        </div>
+        {movie.genres.length > 0 && (
+          <div className="mt-0.5 flex flex-wrap gap-1">
+            {movie.genres.slice(0, 2).map((g) => (
+              <span
+                key={g.id}
+                className="rounded-full border border-sky-200/12 bg-sky-300/8 px-2 py-0.5 text-[10px] text-sky-100/85"
+              >
+                {g.name}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </Link>
+  );
+}

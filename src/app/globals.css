@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --night-bg: #030712;
+  --night-surface: rgba(10, 22, 46, 0.62);
+  --starlight: #bae6fd;
+  --sky-accent: #7dd3fc;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: radial-gradient(ellipse at top, #0c1d3d 0%, #050b1a 48%, #02050d 100%);
+  background-attachment: fixed;
+  color: #e2e8f0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Custom subtle starlight scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #040915;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(125, 211, 252, 0.22);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(125, 211, 252, 0.42);
+}
+
+@keyframes twinkle {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes floatGlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(18px, -12px, 0) scale(1.06);
+    opacity: 0.55;
+  }
+}
+
+@keyframes shootingStar {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-32deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.9;
+  }
+  22% {
+    transform: translate3d(-260px, 160px, 0) rotate(-32deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(-260px, 160px, 0) rotate(-32deg);
+    opacity: 0;
+  }
+}
+
+.animate-twinkle {
+  animation: twinkle var(--twinkle-duration, 4s) ease-in-out var(--twinkle-delay, 0s) infinite;
+}
+
+.animate-float-glow {
+  animation: floatGlow 14s ease-in-out infinite;
+}
+
+.animate-shooting-star {
+  animation: shootingStar 11s ease-in-out infinite;
+}
+
+.glass-panel {
+  background: rgba(9, 20, 42, 0.62);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(186, 230, 253, 0.13);
+}
+
+.starlight-btn {
+  background: linear-gradient(135deg, #38bdf8 0%, #7dd3fc 50%, #93c5fd 100%);
+  color: #030a18;
+  box-shadow: 0 0 24px rgba(125, 211, 252, 0.28);
+}
+.starlight-btn:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 0 32px rgba(125, 211, 252, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-twinkle,
+  .animate-float-glow,
+  .animate-shooting-star {
+    animation: none;
+  }
+}
