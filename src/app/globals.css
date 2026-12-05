@@ -171,6 +171,12 @@ body {
   text-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
 }
 
+/* Browser-native offscreen paint skipping to keep RAM low on long infinite scroll */
+.card-virtual {
+  content-visibility: auto;
+  contain-intrinsic-size: 200px 340px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-twinkle,

@@ -152,9 +152,10 @@ export function VideoPlayer({
         lowLatencyMode: false,
         startLevel: -1,
         capLevelToPlayerSize: true,
-        maxBufferLength: 20,
-        maxMaxBufferLength: 60,
-        backBufferLength: 30,
+        maxBufferLength: 18,
+        maxMaxBufferLength: 40,
+        maxBufferSize: 30 * 1000 * 1000,
+        backBufferLength: 15,
       });
       hlsRef.current = hls;
       hls.loadSource(streamUrl);
@@ -265,6 +266,10 @@ export function VideoPlayer({
       window.removeEventListener('keydown', onKeyDown);
       if (hls) hls.destroy();
       hlsRef.current = null;
+      // Release video decoder & media buffer RAM immediately on unmount
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [movieId, localStorageKey, streamUrl, isAuthenticated, reloadNonce]);

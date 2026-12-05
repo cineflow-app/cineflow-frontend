@@ -7,6 +7,10 @@ const prefetchedStreams = new Set<string>();
 
 function prefetchArchiveStream(identifier: string) {
   if (prefetchedStreams.has(identifier)) return;
+  if (prefetchedStreams.size >= 40) {
+    const first = prefetchedStreams.values().next().value;
+    if (first) prefetchedStreams.delete(first);
+  }
   prefetchedStreams.add(identifier);
   void fetch(`/api/catalog/archive/${encodeURIComponent(identifier)}/stream`, {
     priority: 'low',

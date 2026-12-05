@@ -158,7 +158,9 @@ export function InfiniteArchiveFeed({
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {items.map((m) => (
-            <ArchiveMovieCard key={m.identifier} movie={m} onPreview={onPreview} />
+            <div key={m.identifier} className="card-virtual">
+              <ArchiveMovieCard movie={m} onPreview={onPreview} />
+            </div>
           ))}
         </div>
       )}

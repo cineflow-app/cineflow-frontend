@@ -2,12 +2,13 @@
 
 import React from 'react';
 
-const STARS = Array.from({ length: 72 }, (_, i) => {
-  const x = ((i * 37.3 + 11) % 100).toFixed(2);
-  const y = ((i * 53.7 + 7) % 100).toFixed(2);
-  const size = i % 9 === 0 ? 3 : i % 3 === 0 ? 2 : 1.25;
-  const duration = (3 + (i % 5) * 1.1).toFixed(1);
-  const delay = ((i * 0.43) % 6).toFixed(2);
+// 36 lightweight stars (cut DOM/compositor cost in half while preserving night-sky feel)
+const STARS = Array.from({ length: 36 }, (_, i) => {
+  const x = ((i * 41.7 + 9) % 100).toFixed(2);
+  const y = ((i * 59.3 + 5) % 100).toFixed(2);
+  const size = i % 9 === 0 ? 2.5 : i % 3 === 0 ? 1.8 : 1.2;
+  const duration = (3.5 + (i % 5) * 1.1).toFixed(1);
+  const delay = ((i * 0.55) % 6).toFixed(2);
   const tint = i % 5 === 0 ? '#bae6fd' : i % 7 === 0 ? '#93c5fd' : '#f0f9ff';
   return { id: i, x, y, size, duration, delay, tint };
 });
@@ -16,16 +17,16 @@ export function StarfieldBackground() {
   return (
     <div
       aria-hidden="true"
+      style={{ contain: 'strict' }}
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden select-none"
     >
-      <div className="animate-float-glow absolute -top-32 left-1/4 h-[34rem] w-[34rem] rounded-full bg-sky-400/12 blur-[130px]" />
+      {/* Pure radial-gradient glows (zero GPU blur-[130px] compositor memory overhead) */}
       <div
-        className="animate-float-glow absolute top-1/3 -right-24 h-[28rem] w-[28rem] rounded-full bg-blue-300/10 blur-[120px]"
-        style={{ animationDelay: '-5s' }}
-      />
-      <div
-        className="animate-float-glow absolute -bottom-32 left-1/3 h-[26rem] w-[26rem] rounded-full bg-cyan-300/8 blur-[120px]"
-        style={{ animationDelay: '-9s' }}
+        className="absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(620px circle at 28% 8%, rgba(56,189,248,0.12), transparent 68%), radial-gradient(520px circle at 88% 42%, rgba(147,197,253,0.09), transparent 68%), radial-gradient(480px circle at 40% 96%, rgba(103,232,249,0.07), transparent 68%)',
+        }}
       />
 
       {STARS.map((star) => (
@@ -39,7 +40,6 @@ export function StarfieldBackground() {
               width: `${star.size}px`,
               height: `${star.size}px`,
               backgroundColor: star.tint,
-              boxShadow: star.size >= 2.5 ? `0 0 10px ${star.tint}` : 'none',
               '--twinkle-duration': `${star.duration}s`,
               '--twinkle-delay': `${star.delay}s`,
             } as React.CSSProperties
@@ -50,10 +50,6 @@ export function StarfieldBackground() {
       <span
         className="animate-shooting-star absolute top-[14%] right-[18%] h-[1.5px] w-28 rounded-full bg-gradient-to-l from-sky-200 via-sky-300/60 to-transparent"
         style={{ animationDelay: '2s' }}
-      />
-      <span
-        className="animate-shooting-star absolute top-[32%] right-[42%] h-[1.5px] w-24 rounded-full bg-gradient-to-l from-cyan-100 via-sky-200/50 to-transparent"
-        style={{ animationDelay: '7.5s' }}
       />
     </div>
   );
