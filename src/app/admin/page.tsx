@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Download, Loader2, Plus, Search, Shield, Trash2 } from 'lucide-react';
+import { Download, Layers, Loader2, Plus, Search, Shield, Trash2 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { SmartImage } from '@/components/ui/SmartImage';
@@ -18,6 +18,9 @@ export default function AdminPage() {
   const [archiveResults, setArchiveResults] = useState<ArchiveMovieItem[]>([]);
   const [archiveSearching, setArchiveSearching] = useState(false);
   const [importingId, setImportingId] = useState<string | null>(null);
+  const [bulkCategory, setBulkCategory] = useState('classic');
+  const [bulkCount, setBulkCount] = useState(20);
+  const [bulkSyncing, setBulkSyncing] = useState(false);
 
   const [form, setForm] = useState({
     title: '',
@@ -58,6 +61,29 @@ export default function AdminPage() {
       setError(err instanceof ApiError ? err.message : 'Không thể tìm phim trên Internet Archive.');
     } finally {
       setArchiveSearching(false);
+    }
+  };
+
+  const handleBulkSync = async () => {
+    setBulkSyncing(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const res = await apiFetch<{ synced: number; skipped: number; totalInDb: number }>(
+        '/api/catalog/archive/bulk-sync',
+        {
+          method: 'POST',
+          body: JSON.stringify({ category: bulkCategory, count: bulkCount }),
+        },
+      );
+      setMessage(
+        `Đồng bộ xong! Đã thêm ${res.synced} phim mới (bỏ qua ${res.skipped} phim trùng/không hợp lệ). Tổng kho DB hiện có ${res.totalInDb} phim.`,
+      );
+      await loadMovies();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Đồng bộ hàng loạt thất bại.');
+    } finally {
+      setBulkSyncing(false);
     }
   };
 
@@ -144,6 +170,66 @@ export default function AdminPage() {
           {error}
         </div>
       )}
+
+      {/* Bulk Sync 20-40 movies into PostgreSQL in 1 click */}
+      <div className="glass-panel space-y-4 rounded-2xl p-6">
+        <div>
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-white">
+            <Layers className="h-5 w-5 text-sky-300" />
+            Đồng bộ hàng loạt phim thật vào PostgreSQL
+          </h2>
+          <p className="text-xs text-slate-400">
+            Tự động lấy hàng loạt phim Public Domain đã lọc an toàn (Safe Search), gán thể loại và lưu thẳng vào Database Neon.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <select
+            aria-label="Chọn thể loại đồng bộ"
+            value={bulkCategory}
+            onChange={(e) => setBulkCategory(e.target.value)}
+            className={inputClass}
+          >
+            <option value="classic">Điện ảnh kinh điển</option>
+            <option value="action">Hành động & Phiêu lưu</option>
+            <option value="scifi">Khoa học Viễn tưởng</option>
+            <option value="animation">Hoạt hình</option>
+            <option value="comedy">Hài hước</option>
+            <option value="horror">Kinh dị cổ điển</option>
+            <option value="documentary">Tài liệu</option>
+          </select>
+
+          <select
+            aria-label="Số lượng phim đồng bộ"
+            value={bulkCount}
+            onChange={(e) => setBulkCount(Number(e.target.value))}
+            className={inputClass}
+          >
+            <option value={10}>10 phim / lần</option>
+            <option value={20}>20 phim / lần</option>
+            <option value={30}>30 phim / lần</option>
+          </select>
+
+          <button
+            type="button"
+            disabled={bulkSyncing}
+            onClick={handleBulkSync}
+            className="starlight-btn inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold disabled:opacity-60"
+          >
+            {bulkSyncing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Đang đồng bộ phim thật...
+              </>
+            ) : (
+              <>
+                <Download className="h-4 w-4" />
+                Đồng bộ ngay
+              </>
+            )}
+          </button>
+        </div>
+      </div>
 
       {/* 1-Click Import from Internet Archive */}
       <div className="glass-panel space-y-4 rounded-2xl p-6">

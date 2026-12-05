@@ -1,4 +1,4 @@
-import type { ArchiveMovieItem, Genre, Movie, TmdbMovieSummary } from '@/types';
+import type { ArchiveHomeRow, ArchiveMovieItem, Genre, Movie, TmdbMovieSummary } from '@/types';
 
 const BACKEND_URL = (process.env.BACKEND_INTERNAL_URL || 'http://localhost:4000').replace(/\/+$/, '');
 
@@ -6,7 +6,7 @@ async function fetchBackendServer<T>(path: string, revalidateSeconds = 60): Prom
   try {
     const res = await fetch(`${BACKEND_URL}${path}`, {
       next: { revalidate: revalidateSeconds },
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(6000),
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) return null;
@@ -17,12 +17,12 @@ async function fetchBackendServer<T>(path: string, revalidateSeconds = 60): Prom
 }
 
 export async function getHomeInitialData() {
-  const [moviesRes, genresRes, archiveRes, tmdbRes] = await Promise.all([
-    fetchBackendServer<{ movies: Movie[] }>('/api/movies?limit=60', 60),
+  const [moviesRes, genresRes, archiveRowsRes, tmdbRes] = await Promise.all([
+    fetchBackendServer<{ movies: Movie[] }>('/api/movies?limit=100', 60),
     fetchBackendServer<{ genres: Genre[] }>('/api/movies/genres', 120),
-    fetchBackendServer<{ movies: ArchiveMovieItem[] }>(
-      '/api/catalog/archive?category=all&limit=14',
-      180,
+    fetchBackendServer<{ rows: ArchiveHomeRow[]; totalAvailable: number }>(
+      '/api/catalog/archive/home-rows',
+      300,
     ),
     fetchBackendServer<{ configured: boolean; movies: TmdbMovieSummary[] }>(
       '/api/catalog/tmdb/discover?category=trending',
@@ -33,7 +33,8 @@ export async function getHomeInitialData() {
   return {
     initialMovies: moviesRes?.movies ?? [],
     initialGenres: genresRes?.genres ?? [],
-    initialArchiveMovies: archiveRes?.movies ?? [],
+    initialArchiveRows: archiveRowsRes?.rows ?? [],
+    initialArchiveTotalAvailable: archiveRowsRes?.totalAvailable ?? 0,
     initialTmdbMovies: tmdbRes?.configured ? tmdbRes.movies.slice(0, 14) : [],
     initialTmdbConfigured: Boolean(tmdbRes?.configured),
     hasServerData: Boolean(moviesRes?.movies?.length),

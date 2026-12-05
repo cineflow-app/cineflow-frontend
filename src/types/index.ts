@@ -64,6 +64,13 @@ export interface ArchiveMovieItem {
   runtimeText: string | null;
 }
 
+export interface ArchiveHomeRow {
+  id: string;
+  title: string;
+  subtitle: string;
+  movies: ArchiveMovieItem[];
+}
+
 export interface ArchiveStreamDetail {
   identifier: string;
   title: string;

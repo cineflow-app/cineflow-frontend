@@ -22,6 +22,7 @@ import type { ArchiveMovieItem, PreviewTarget, TmdbMovieSummary } from '@/types'
 const ARCHIVE_CATEGORIES = [
   { id: 'all', label: 'Tất cả nổi bật' },
   { id: 'classic', label: 'Điện ảnh kinh điển' },
+  { id: 'action', label: 'Hành động & Phiêu lưu' },
   { id: 'scifi', label: 'Viễn tưởng' },
   { id: 'horror', label: 'Kinh dị cổ điển' },
   { id: 'animation', label: 'Hoạt hình' },
@@ -52,11 +53,12 @@ export function ExploreClient({
 }: ExploreClientProps) {
   const searchParams = useSearchParams();
   const initialTab = searchParams.get('tab') === 'tmdb' ? 'tmdb' : 'archive';
+  const initialCategory = searchParams.get('category') || 'all';
 
   const [activeTab, setActiveTab] = useState<'archive' | 'tmdb'>(initialTab);
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
 
-  const [archiveCategory, setArchiveCategory] = useState<string>('all');
+  const [archiveCategory, setArchiveCategory] = useState<string>(initialCategory);
   const [archiveSearch, setArchiveSearch] = useState('');
   const [archivePage, setArchivePage] = useState(1);
   const [archiveTotalPages, setArchiveTotalPages] = useState(initialArchiveTotalPages);

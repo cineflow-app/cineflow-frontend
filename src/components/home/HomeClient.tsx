@@ -23,7 +23,7 @@ import { QuickPreviewModal } from '@/components/movie/QuickPreviewModal';
 import { ArchiveMovieCard, TmdbMovieCard } from '@/components/movie/ExternalMovieCards';
 import { HeroSkeleton, MovieGridSkeleton } from '@/components/ui/Skeletons';
 import type {
-  ArchiveMovieItem,
+  ArchiveHomeRow,
   Genre,
   Movie,
   PreviewTarget,
@@ -36,7 +36,8 @@ type SortOption = 'featured' | 'rating' | 'newest' | 'oldest' | 'title';
 interface HomeClientProps {
   initialMovies: Movie[];
   initialGenres: Genre[];
-  initialArchiveMovies: ArchiveMovieItem[];
+  initialArchiveRows: ArchiveHomeRow[];
+  initialArchiveTotalAvailable: number;
   initialTmdbMovies: TmdbMovieSummary[];
   initialTmdbConfigured: boolean;
   hasServerData: boolean;
@@ -45,7 +46,8 @@ interface HomeClientProps {
 export function HomeClient({
   initialMovies,
   initialGenres,
-  initialArchiveMovies,
+  initialArchiveRows,
+  initialArchiveTotalAvailable,
   initialTmdbMovies,
   initialTmdbConfigured,
   hasServerData,
@@ -58,11 +60,14 @@ export function HomeClient({
     () => (initialGenres.length ? initialGenres : getCached<Genre[]>('genres:all') || []),
   );
   const [history, setHistory] = useState<WatchHistoryItem[]>([]);
-  const [archiveMovies, setArchiveMovies] = useState<ArchiveMovieItem[]>(
+  const [archiveRows, setArchiveRows] = useState<ArchiveHomeRow[]>(
     () =>
-      initialArchiveMovies.length
-        ? initialArchiveMovies
-        : getCached<ArchiveMovieItem[]>('archive:home') || [],
+      initialArchiveRows.length
+        ? initialArchiveRows
+        : getCached<ArchiveHomeRow[]>('archive:home-rows') || [],
+  );
+  const [archiveTotalAvailable, setArchiveTotalAvailable] = useState<number>(
+    initialArchiveTotalAvailable,
   );
   const [tmdbMovies, setTmdbMovies] = useState<TmdbMovieSummary[]>(
     () =>
@@ -90,9 +95,9 @@ export function HomeClient({
   useEffect(() => {
     if (initialMovies.length > 0) setCached('movies:home', initialMovies, 60_000);
     if (initialGenres.length > 0) setCached('genres:all', initialGenres, 120_000);
-    if (initialArchiveMovies.length > 0) setCached('archive:home', initialArchiveMovies, 300_000);
+    if (initialArchiveRows.length > 0) setCached('archive:home-rows', initialArchiveRows, 300_000);
     if (initialTmdbMovies.length > 0) setCached('tmdb:home', initialTmdbMovies, 300_000);
-  }, [initialMovies, initialGenres, initialArchiveMovies, initialTmdbMovies]);
+  }, [initialMovies, initialGenres, initialArchiveRows, initialTmdbMovies]);
 
   useEffect(() => {
     if (genres.length > 0) return;
@@ -115,14 +120,17 @@ export function HomeClient({
   }, [user]);
 
   useEffect(() => {
-    if (archiveMovies.length > 0) return;
-    void apiFetch<{ movies: ArchiveMovieItem[] }>('/api/catalog/archive?category=all&limit=14')
+    if (archiveRows.length > 0) return;
+    void apiFetch<{ rows: ArchiveHomeRow[]; totalAvailable: number }>(
+      '/api/catalog/archive/home-rows',
+    )
       .then((d) => {
-        setArchiveMovies(d.movies);
-        setCached('archive:home', d.movies, 300_000);
+        setArchiveRows(d.rows);
+        setArchiveTotalAvailable(d.totalAvailable);
+        setCached('archive:home-rows', d.rows, 300_000);
       })
       .catch(() => {});
-  }, [archiveMovies.length]);
+  }, [archiveRows.length]);
 
   useEffect(() => {
     if (initialTmdbConfigured || tmdbMovies.length > 0) return;
@@ -387,15 +395,16 @@ export function HomeClient({
             </MovieRow>
           )}
 
-          {archiveMovies.length > 0 && (
+          {archiveRows.map((row) => (
             <MovieRow
-              title="Kho Phim Full Miễn Phí (Public Domain)"
-              subtitle="Hàng trăm bộ phim điện ảnh, viễn tưởng & hoạt hình kinh điển xem trực tiếp không giới hạn"
+              key={row.id}
+              title={row.title}
+              subtitle={row.subtitle}
               icon={<Film className="h-5 w-5 text-emerald-300" />}
-              seeAllHref="/explore"
-              seeAllLabel="Khám phá hàng nghìn phim →"
+              seeAllHref={`/explore?category=${row.id}`}
+              seeAllLabel="Xem thêm →"
             >
-              {archiveMovies.map((m) => (
+              {row.movies.map((m) => (
                 <div key={m.identifier} className="w-44 shrink-0 snap-start sm:w-48">
                   <ArchiveMovieCard
                     movie={m}
@@ -404,7 +413,7 @@ export function HomeClient({
                 </div>
               ))}
             </MovieRow>
-          )}
+          ))}
 
           {tmdbConfigured && tmdbMovies.length > 0 ? (
             <MovieRow
@@ -428,14 +437,15 @@ export function HomeClient({
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300">
                   <Sparkles className="h-3.5 w-3.5" />
-                  Mở rộng kho phim vô tận
+                  Kho phim miễn phí bản quyền công cộng
                 </span>
                 <h3 className="text-lg font-bold text-white">
-                  Khám phá hàng nghìn phim Full miễn phí & Trailer TMDB
+                  {archiveTotalAvailable > 0
+                    ? `Khám phá hơn ${archiveTotalAvailable.toLocaleString('vi-VN')} bộ phim Full miễn phí`
+                    : 'Khám phá hàng chục nghìn bộ phim Full miễn phí'}
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Duyệt theo thể loại từ Internet Archive (xem ngay không cần key) hoặc kích hoạt
-                  TMDB API miễn phí.
+                  Tìm kiếm tức thì theo tên phim hoặc duyệt theo từng thể loại tại trang Khám phá.
                 </p>
               </div>
               <Link
