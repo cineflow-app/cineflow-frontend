@@ -21,6 +21,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi" className={`dark ${beVietnamPro.variable}`}>
+      <head>
+        <link rel="preconnect" href="https://archive.org" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://archive.org" />
+        <link rel="dns-prefetch" href="https://image.tmdb.org" />
+      </head>
       <body className="min-h-screen font-sans text-slate-100 antialiased selection:bg-sky-300/30 selection:text-sky-100">
         <StarfieldBackground />
         <AuthProvider>

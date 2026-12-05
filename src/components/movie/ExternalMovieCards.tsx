@@ -3,6 +3,18 @@ import { Film, Info, Play, Star } from 'lucide-react';
 import { SmartImage } from '@/components/ui/SmartImage';
 import type { ArchiveMovieItem, TmdbMovieSummary } from '@/types';
 
+const prefetchedStreams = new Set<string>();
+
+function prefetchArchiveStream(identifier: string) {
+  if (prefetchedStreams.has(identifier)) return;
+  prefetchedStreams.add(identifier);
+  void fetch(`/api/catalog/archive/${encodeURIComponent(identifier)}/stream`, {
+    priority: 'low',
+  } as RequestInit).catch(() => {
+    prefetchedStreams.delete(identifier);
+  });
+}
+
 export function ArchiveMovieCard({
   movie,
   onPreview,
@@ -11,7 +23,10 @@ export function ArchiveMovieCard({
   onPreview: (movie: ArchiveMovieItem) => void;
 }) {
   return (
-    <div className="glass-panel group relative flex flex-col overflow-hidden rounded-2xl transition duration-300 hover:-translate-y-1.5 hover:border-sky-300/35 hover:shadow-[0_12px_36px_rgba(56,189,248,0.16)]">
+    <div
+      onMouseEnter={() => prefetchArchiveStream(movie.identifier)}
+      className="glass-panel group relative flex flex-col overflow-hidden rounded-2xl transition duration-300 hover:-translate-y-1.5 hover:border-sky-300/35 hover:shadow-[0_12px_36px_rgba(56,189,248,0.16)]"
+    >
       <div
         onClick={() => onPreview(movie)}
         className="relative block aspect-[2/3] w-full cursor-pointer overflow-hidden bg-slate-900"
