@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0e2754"/>
+      <stop offset="55%" stop-color="#061430"/>
+      <stop offset="100%" stop-color="#020612"/>
+    </linearGradient>
+    <radialGradient id="portal" cx="75%" cy="46%" r="42%">
+      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#061430" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <rect width="1280" height="720" fill="url(#portal)"/>
+  <circle cx="950" cy="340" r="185" stroke="#93c5fd" stroke-opacity="0.32" stroke-width="14" stroke-dasharray="24 18"/>
+  <circle cx="950" cy="340" r="118" stroke="#bae6fd" stroke-opacity="0.6" stroke-width="4"/>
+  <circle cx="950" cy="340" r="46" fill="#e0f2fe" opacity="0.85"/>
+</svg>

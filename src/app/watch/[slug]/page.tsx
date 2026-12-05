@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
-import { VideoPlayer } from '@/components/VideoPlayer';
+import { VideoPlayer } from '@/components/movie/VideoPlayer';
+import { PlayerSkeleton } from '@/components/ui/Skeletons';
 import type { Movie, WatchProgress } from '@/types';
 
 export default function WatchPage() {
@@ -28,9 +29,7 @@ export default function WatchPage() {
   }, [slug]);
 
   if (loading) {
-    return (
-      <div className="aspect-video w-full animate-pulse rounded-2xl border border-sky-200/10 bg-[#0a1733]/60" />
-    );
+    return <PlayerSkeleton />;
   }
 
   if (!movie) {

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#12356b"/>
+      <stop offset="55%" stop-color="#081838"/>
+      <stop offset="100%" stop-color="#020611"/>
+    </linearGradient>
+    <radialGradient id="moon" cx="76%" cy="32%" r="40%">
+      <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.58"/>
+      <stop offset="60%" stop-color="#38bdf8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#081838" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <rect width="1280" height="720" fill="url(#moon)"/>
+  <circle cx="970" cy="220" r="88" fill="#e0f2fe" opacity="0.88"/>
+  <circle cx="1002" cy="198" r="76" fill="#0d254f" opacity="0.55"/>
+  <circle cx="310" cy="110" r="2.2" fill="#f0f9ff"/><circle cx="640" cy="85" r="2.6" fill="#bae6fd"/>
+  <circle cx="1160" cy="120" r="2" fill="#7dd3fc"/><circle cx="790" cy="180" r="1.8" fill="#e0f2fe"/>
+  <path d="M0 540 L260 360 L480 470 L740 290 L1020 450 L1280 340 L1280 720 L0 720 Z" fill="#051025"/>
+  <path d="M0 610 L340 480 L660 560 L980 440 L1280 530 L1280 720 L0 720 Z" fill="#020713"/>
+</svg>

@@ -2,7 +2,6 @@
 
 import React from 'react';
 
-// Deterministic star positions so SSR & client hydration match 100% with zero mismatch
 const STARS = Array.from({ length: 72 }, (_, i) => {
   const x = ((i * 37.3 + 11) % 100).toFixed(2);
   const y = ((i * 53.7 + 7) % 100).toFixed(2);
@@ -19,7 +18,6 @@ export function StarfieldBackground() {
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden select-none"
     >
-      {/* Soft pale-blue night sky nebula glows */}
       <div className="animate-float-glow absolute -top-32 left-1/4 h-[34rem] w-[34rem] rounded-full bg-sky-400/12 blur-[130px]" />
       <div
         className="animate-float-glow absolute top-1/3 -right-24 h-[28rem] w-[28rem] rounded-full bg-blue-300/10 blur-[120px]"
@@ -30,7 +28,6 @@ export function StarfieldBackground() {
         style={{ animationDelay: '-9s' }}
       />
 
-      {/* Twinkling starfield */}
       {STARS.map((star) => (
         <span
           key={star.id}
@@ -50,7 +47,6 @@ export function StarfieldBackground() {
         />
       ))}
 
-      {/* Subtle shooting stars */}
       <span
         className="animate-shooting-star absolute top-[14%] right-[18%] h-[1.5px] w-28 rounded-full bg-gradient-to-l from-sky-200 via-sky-300/60 to-transparent"
         style={{ animationDelay: '2s' }}

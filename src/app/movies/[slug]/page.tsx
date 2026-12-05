@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { ArrowLeft, Bookmark, BookmarkCheck, Calendar, Clock, Play, Star } from 'lucide-react';
 import { apiFetch, formatDuration } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
+import { SmartImage } from '@/components/ui/SmartImage';
+import { DetailSkeleton } from '@/components/ui/Skeletons';
 import type { Movie, WatchProgress } from '@/types';
 
 export default function MovieDetailPage() {
@@ -53,7 +55,7 @@ export default function MovieDetailPage() {
   };
 
   if (loading) {
-    return <div className="h-96 animate-pulse rounded-3xl border border-sky-200/10 bg-[#0a1733]/60" />;
+    return <DetailSkeleton />;
   }
 
   if (!movie) {
@@ -76,20 +78,25 @@ export default function MovieDetailPage() {
 
       <div className="glass-panel relative overflow-hidden rounded-3xl shadow-[0_20px_70px_rgba(3,10,28,0.85)]">
         <div className="absolute inset-0">
-          <img
+          <SmartImage
             src={movie.backdropUrl}
             alt={movie.title}
-            className="h-full w-full object-cover opacity-30"
+            fallbackSrc="/images/fallback-backdrop.svg"
+            priority
+            className="opacity-40"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#030816] via-[#050e24]/85 to-[#050e24]/45" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030816] via-[#050e24]/85 to-[#050e24]/45" />
         </div>
 
         <div className="relative z-10 grid gap-8 p-6 sm:p-10 md:grid-cols-[240px_1fr]">
-          <img
-            src={movie.posterUrl}
-            alt={movie.title}
-            className="aspect-[2/3] w-full rounded-2xl border border-sky-200/15 object-cover shadow-2xl"
-          />
+          <div className="aspect-[2/3] w-full overflow-hidden rounded-2xl border border-sky-200/15 shadow-2xl">
+            <SmartImage
+              src={movie.posterUrl}
+              alt={movie.title}
+              fallbackSrc="/images/fallback-poster.svg"
+              priority
+            />
+          </div>
 
           <div className="flex flex-col justify-center space-y-5">
             <div className="flex flex-wrap gap-2">

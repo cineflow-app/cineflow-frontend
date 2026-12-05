@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="400" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#133a6b"/>
+      <stop offset="55%" stop-color="#091e3d"/>
+      <stop offset="100%" stop-color="#030a18"/>
+    </linearGradient>
+    <radialGradient id="aura" cx="50%" cy="32%" r="48%">
+      <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#091e3d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#sky)"/>
+  <rect width="400" height="600" fill="url(#aura)"/>
+  <circle cx="80" cy="95" r="2.2" fill="#f0f9ff"/><circle cx="315" cy="78" r="2.5" fill="#bae6fd"/>
+  <circle cx="270" cy="145" r="1.8" fill="#7dd3fc"/><circle cx="120" cy="170" r="1.5" fill="#e0f2fe"/>
+  <ellipse cx="176" cy="182" rx="18" ry="58" transform="rotate(-10 176 182)" fill="#bae6fd" opacity="0.9"/>
+  <ellipse cx="224" cy="182" rx="18" ry="58" transform="rotate(10 224 182)" fill="#bae6fd" opacity="0.9"/>
+  <circle cx="200" cy="268" r="56" fill="#e0f2fe" opacity="0.92"/>
+  <path d="M0 430 Q100 375 200 415 T400 395 L400 600 L0 600 Z" fill="#06142c"/>
+  <path d="M0 475 Q140 430 280 465 T400 455 L400 600 L0 600 Z" fill="#030a18"/>
+  <text x="200" y="505" text-anchor="middle" fill="#f0f9ff" font-family="system-ui,sans-serif" font-size="26" font-weight="800" letter-spacing="3">BIG BUCK BUNNY</text>
+  <text x="200" y="535" text-anchor="middle" fill="#7dd3fc" font-family="system-ui,sans-serif" font-size="12" letter-spacing="3">ANIMATION • COMEDY • 2008</text>
+</svg>

@@ -9,7 +9,6 @@ import {
   LogOut,
   Menu,
   Shield,
-  Sparkles,
   User as UserIcon,
   X,
 } from 'lucide-react';
@@ -41,11 +40,15 @@ export function Navbar() {
         <div className="flex items-center gap-6">
           <Link
             href="/"
-            className="group flex items-center gap-2 text-xl font-bold tracking-tight text-white"
+            className="group flex items-center gap-2.5 text-xl font-bold tracking-tight text-white"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-300/15 text-sky-300 ring-1 ring-sky-300/30 transition group-hover:shadow-[0_0_18px_rgba(125,211,252,0.4)]">
-              <Sparkles className="h-4 w-4" />
-            </span>
+            <img
+              src="/images/brand-icon.svg"
+              alt="CineFlow logo"
+              width={32}
+              height={32}
+              className="h-8 w-8 rounded-xl shadow-[0_0_16px_rgba(125,211,252,0.28)] transition group-hover:scale-105"
+            />
             <span>
               Cine<span className="text-sky-300">Flow</span>
             </span>
@@ -124,7 +127,6 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="border-t border-sky-200/10 bg-[#050d21]/95 px-4 py-4 backdrop-blur-xl md:hidden">
           <div className="flex flex-col gap-2">

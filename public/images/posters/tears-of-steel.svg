@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="400" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b284d"/>
+      <stop offset="55%" stop-color="#051329"/>
+      <stop offset="100%" stop-color="#020713"/>
+    </linearGradient>
+    <radialGradient id="core" cx="50%" cy="38%" r="45%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#051329" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#sky)"/>
+  <rect width="400" height="600" fill="url(#core)"/>
+  <circle cx="200" cy="220" r="105" stroke="#7dd3fc" stroke-opacity="0.3" stroke-width="2" stroke-dasharray="10 8"/>
+  <circle cx="200" cy="220" r="72" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="2"/>
+  <circle cx="200" cy="220" r="28" fill="#bae6fd" opacity="0.85"/>
+  <rect x="28" y="340" width="44" height="260" fill="#071731"/>
+  <rect x="86" y="290" width="54" height="310" fill="#091d3d"/>
+  <rect x="255" y="305" width="60" height="295" fill="#091d3d"/>
+  <rect x="330" y="355" width="48" height="245" fill="#071731"/>
+  <line x1="0" y1="420" x2="400" y2="420" stroke="#7dd3fc" stroke-opacity="0.25" stroke-width="2"/>
+  <text x="200" y="492" text-anchor="middle" fill="#f0f9ff" font-family="system-ui,sans-serif" font-size="28" font-weight="800" letter-spacing="4">TEARS OF STEEL</text>
+  <text x="200" y="524" text-anchor="middle" fill="#7dd3fc" font-family="system-ui,sans-serif" font-size="12" letter-spacing="3">SCI-FI • ACTION • 2012</text>
+</svg>

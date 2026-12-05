@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Play, Star } from 'lucide-react';
 import { formatDuration } from '@/lib/api';
+import { SmartImage } from '@/components/ui/SmartImage';
 import type { Movie } from '@/types';
 
 interface MovieCardProps {
@@ -25,28 +26,19 @@ export function MovieCard({
   const href = directWatch ? `/watch/${movie.slug}` : `/movies/${movie.slug}`;
 
   return (
-    <Link
-      href={href}
-      className="glass-panel group relative flex flex-col overflow-hidden rounded-2xl transition duration-300 hover:-translate-y-1.5 hover:border-sky-300/35 hover:shadow-[0_12px_36px_rgba(56,189,248,0.16)]"
-    >
-      <div className="relative aspect-[2/3] w-full overflow-hidden bg-slate-900">
-        <img
+    <div className="glass-panel group relative flex flex-col overflow-hidden rounded-2xl transition duration-300 hover:-translate-y-1.5 hover:border-sky-300/35 hover:shadow-[0_12px_36px_rgba(56,189,248,0.16)]">
+      <Link href={href} className="relative block aspect-[2/3] w-full overflow-hidden bg-slate-900">
+        <SmartImage
           src={movie.posterUrl}
           alt={movie.title}
-          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-          loading="lazy"
+          fallbackSrc="/images/fallback-poster.svg"
+          className="transition duration-500 group-hover:scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#040a1a] via-[#040a1a]/15 to-transparent opacity-85" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#040a1a] via-[#040a1a]/15 to-transparent opacity-80" />
 
-        <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full border border-sky-200/20 bg-[#040a1a]/75 px-2.5 py-0.5 text-xs font-semibold text-sky-200 backdrop-blur-md">
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full border border-sky-200/20 bg-[#040a1a]/80 px-2.5 py-0.5 text-xs font-semibold text-sky-200 backdrop-blur-md">
           <Star className="h-3 w-3 fill-sky-300 text-sky-300" />
           {movie.rating.toFixed(1)}
-        </div>
-
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 transition duration-300 group-hover:opacity-100">
-          <div className="starlight-btn flex h-12 w-12 items-center justify-center rounded-full transition group-hover:scale-105">
-            <Play className="ml-0.5 h-5 w-5 fill-[#030a18] text-[#030a18]" />
-          </div>
         </div>
 
         {pct !== null && (
@@ -57,9 +49,18 @@ export function MovieCard({
             />
           </div>
         )}
-      </div>
+      </Link>
 
-      <div className="flex flex-1 flex-col gap-1.5 p-3.5">
+      {/* Quick Watch button on hover */}
+      <Link
+        href={`/watch/${movie.slug}`}
+        aria-label={`Xem ngay ${movie.title}`}
+        className="starlight-btn absolute top-[34%] left-1/2 z-10 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full opacity-0 transition duration-300 group-hover:scale-105 group-hover:opacity-100"
+      >
+        <Play className="ml-0.5 h-5 w-5 fill-[#030a18] text-[#030a18]" />
+      </Link>
+
+      <Link href={href} className="flex flex-1 flex-col gap-1.5 p-3.5">
         <h3 className="line-clamp-1 text-sm font-semibold text-slate-100 transition group-hover:text-sky-200">
           {movie.title}
         </h3>
@@ -83,7 +84,7 @@ export function MovieCard({
             ))}
           </div>
         )}
-      </div>
-    </Link>
+      </Link>
+    </div>
   );
 }

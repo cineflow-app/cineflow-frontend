@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { Clock, Trash2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
-import { MovieCard } from '@/components/MovieCard';
+import { MovieCard } from '@/components/movie/MovieCard';
+import { MovieGridSkeleton } from '@/components/ui/Skeletons';
 import type { WatchHistoryItem } from '@/types';
 
 export default function HistoryPage() {
@@ -74,14 +75,7 @@ export default function HistoryPage() {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="aspect-[2/3] animate-pulse rounded-2xl border border-sky-200/10 bg-[#0a1733]/60"
-            />
-          ))}
-        </div>
+        <MovieGridSkeleton count={4} />
       ) : items.length === 0 ? (
         <div className="glass-panel rounded-2xl py-16 text-center text-slate-400">
           Bạn chưa xem bộ phim nào. Hãy bắt đầu xem ngay từ{' '}

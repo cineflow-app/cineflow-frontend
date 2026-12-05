@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="400" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#113163"/>
+      <stop offset="50%" stop-color="#081836"/>
+      <stop offset="100%" stop-color="#030816"/>
+    </linearGradient>
+    <radialGradient id="moon" cx="50%" cy="28%" r="42%">
+      <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#081836" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#sky)"/>
+  <rect width="400" height="600" fill="url(#moon)"/>
+  <circle cx="200" cy="168" r="54" fill="#e0f2fe" opacity="0.9"/>
+  <circle cx="222" cy="154" r="46" fill="#0d254f" opacity="0.55"/>
+  <circle cx="64" cy="72" r="2" fill="#f0f9ff"/><circle cx="332" cy="88" r="2.4" fill="#bae6fd"/>
+  <circle cx="110" cy="128" r="1.5" fill="#7dd3fc"/><circle cx="305" cy="192" r="1.8" fill="#e0f2fe"/>
+  <path d="M0 440 L95 310 L175 390 L265 265 L350 375 L400 330 L400 600 L0 600 Z" fill="#061229"/>
+  <path d="M0 485 L125 380 L215 445 L320 355 L400 420 L400 600 L0 600 Z" fill="#030816"/>
+  <path d="M138 232 C168 205 224 202 262 225 C235 225 218 238 202 255 C186 238 164 231 138 232 Z" fill="#7dd3fc" opacity="0.85"/>
+  <text x="200" y="505" text-anchor="middle" fill="#f0f9ff" font-family="system-ui,sans-serif" font-size="38" font-weight="800" letter-spacing="6">SINTEL</text>
+  <text x="200" y="536" text-anchor="middle" fill="#7dd3fc" font-family="system-ui,sans-serif" font-size="12" letter-spacing="3">FANTASY • ADVENTURE • 2010</text>
+</svg>
