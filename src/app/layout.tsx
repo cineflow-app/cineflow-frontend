@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Be_Vietnam_Pro } from 'next/font/google';
 import { AuthProvider } from '@/hooks/useAuth';
 import { ToastProvider } from '@/components/ui/ToastProvider';
+import { WakeupBanner } from '@/components/ui/WakeupBanner';
 import { Navbar } from '@/components/layout/Navbar';
 import { StarfieldBackground } from '@/components/layout/StarfieldBackground';
 import './globals.css';
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <StarfieldBackground />
         <AuthProvider>
           <ToastProvider>
+            <WakeupBanner />
             <Navbar />
             <main className="animate-fade-in mx-auto min-h-[calc(100vh-11rem)] max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
               {children}

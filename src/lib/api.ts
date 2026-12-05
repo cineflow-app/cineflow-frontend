@@ -26,19 +26,46 @@ async function tryRefreshSession(): Promise<boolean> {
   return refreshPromise;
 }
 
+let slowRequests = 0;
+
+function emitSlowState(slow: boolean) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('cineflow:slow-network', { detail: { slow } }));
+  }
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
   retryOnUnauthorized = true,
 ): Promise<T> {
-  const res = await fetch(path, {
-    ...options,
-    credentials: 'include',
-    headers: {
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(options.headers || {}),
-    },
-  });
+  let markedSlow = false;
+  const slowTimer =
+    typeof window !== 'undefined'
+      ? setTimeout(() => {
+          markedSlow = true;
+          slowRequests += 1;
+          emitSlowState(true);
+        }, 3500)
+      : null;
+
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      ...options,
+      credentials: 'include',
+      headers: {
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(options.headers || {}),
+      },
+    });
+  } finally {
+    if (slowTimer) clearTimeout(slowTimer);
+    if (markedSlow) {
+      slowRequests = Math.max(0, slowRequests - 1);
+      if (slowRequests === 0) emitSlowState(false);
+    }
+  }
 
   if (res.status === 401 && retryOnUnauthorized && !path.startsWith('/api/auth/')) {
     const refreshed = await tryRefreshSession();

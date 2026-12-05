@@ -1,23 +1,68 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Download, Layers, Loader2, Plus, Search, Shield, Trash2 } from 'lucide-react';
+import {
+  Download,
+  Layers,
+  ListVideo,
+  Loader2,
+  Pencil,
+  Plus,
+  Save,
+  Search,
+  Shield,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/ui/ToastProvider';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SmartImage } from '@/components/ui/SmartImage';
-import type { ArchiveMovieItem, Movie } from '@/types';
+import type { ArchiveMovieItem, Episode, Genre, Movie } from '@/types';
+
+const EMPTY_FORM = {
+  title: '',
+  slug: '',
+  description: '',
+  releaseYear: 2024,
+  durationSeconds: 600,
+  posterUrl: '',
+  backdropUrl: '',
+  streamUrl: '',
+  trailerUrl: '',
+  rating: 8.0,
+  featured: false,
+  genreSlugs: [] as string[],
+};
 
 export default function AdminPage() {
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const [movies, setMovies] = useState<Movie[]>([]);
+  const [genres, setGenres] = useState<Genre[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Movie | null>(null);
 
-  // Quick Archive Import state
+  // Edit mode
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+
+  // Episode manager modal
+  const [epMovie, setEpMovie] = useState<Movie | null>(null);
+  const [episodes, setEpisodes] = useState<Episode[]>([]);
+  const [epLoading, setEpLoading] = useState(false);
+  const [epForm, setEpForm] = useState({
+    seasonNumber: 1,
+    episodeNumber: 1,
+    title: '',
+    description: '',
+    durationSeconds: 1200,
+    streamUrl: '',
+  });
+
+  // Archive import & bulk sync
   const [archiveQuery, setArchiveQuery] = useState('');
   const [archiveResults, setArchiveResults] = useState<ArchiveMovieItem[]>([]);
   const [archiveSearching, setArchiveSearching] = useState(false);
@@ -26,27 +71,18 @@ export default function AdminPage() {
   const [bulkCount, setBulkCount] = useState(20);
   const [bulkSyncing, setBulkSyncing] = useState(false);
 
-  const [form, setForm] = useState({
-    title: '',
-    slug: '',
-    description: '',
-    releaseYear: 2024,
-    durationSeconds: 600,
-    posterUrl: '',
-    backdropUrl: '',
-    streamUrl: '',
-    rating: 8.0,
-    featured: false,
-  });
-
-  const loadMovies = async () => {
-    const d = await apiFetch<{ movies: Movie[] }>('/api/movies?limit=100');
-    setMovies(d.movies);
+  const loadData = async () => {
+    const [mRes, gRes] = await Promise.all([
+      apiFetch<{ movies: Movie[] }>('/api/movies?limit=100'),
+      apiFetch<{ genres: Genre[] }>('/api/movies/genres'),
+    ]);
+    setMovies(mRes.movies);
+    setGenres(gRes.genres);
   };
 
   useEffect(() => {
     if (user?.role === 'ADMIN') {
-      void loadMovies();
+      void loadData();
     }
   }, [user]);
 
@@ -80,10 +116,10 @@ export default function AdminPage() {
           body: JSON.stringify({ category: bulkCategory, count: bulkCount }),
         },
       );
-      setMessage(
-        `Đồng bộ xong! Đã thêm ${res.synced} phim mới (bỏ qua ${res.skipped} phim trùng/không hợp lệ). Tổng kho DB hiện có ${res.totalInDb} phim.`,
-      );
-      await loadMovies();
+      const msg = `Đồng bộ xong! Thêm ${res.synced} phim mới (tổng kho DB: ${res.totalInDb} phim).`;
+      setMessage(msg);
+      toast(msg);
+      await loadData();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Đồng bộ hàng loạt thất bại.');
     } finally {
@@ -100,8 +136,8 @@ export default function AdminPage() {
         method: 'POST',
         body: JSON.stringify({ identifier, featured: false }),
       });
-      setMessage(`Đã nhập phim "${res.movie.title}" vào kho CineFlow!`);
-      await loadMovies();
+      toast(`Đã nhập phim "${res.movie.title}"!`);
+      await loadData();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Không thể nhập phim từ Internet Archive.');
     } finally {
@@ -109,31 +145,57 @@ export default function AdminPage() {
     }
   };
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const startEdit = (m: Movie) => {
+    setEditingId(m.id);
+    setForm({
+      title: m.title,
+      slug: m.slug,
+      description: m.description,
+      releaseYear: m.releaseYear,
+      durationSeconds: m.durationSeconds,
+      posterUrl: m.posterUrl,
+      backdropUrl: m.backdropUrl,
+      streamUrl: m.streamUrl,
+      trailerUrl: m.trailerUrl || '',
+      rating: m.rating,
+      featured: m.featured,
+      genreSlugs: m.genres.map((g) => g.slug),
+    });
+    window.scrollTo({ top: 360, behavior: 'smooth' });
+  };
+
+  const toggleGenreSlug = (slug: string) => {
+    setForm((prev) => ({
+      ...prev,
+      genreSlugs: prev.genreSlugs.includes(slug)
+        ? prev.genreSlugs.filter((s) => s !== slug)
+        : [...prev.genreSlugs, slug],
+    }));
+  };
+
+  const handleSubmitMovie = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
     setError(null);
     try {
-      await apiFetch('/api/movies', {
-        method: 'POST',
-        body: JSON.stringify(form),
-      });
-      setMessage('Đã thêm phim mới thành công!');
-      setForm({
-        title: '',
-        slug: '',
-        description: '',
-        releaseYear: 2024,
-        durationSeconds: 600,
-        posterUrl: '',
-        backdropUrl: '',
-        streamUrl: '',
-        rating: 8.0,
-        featured: false,
-      });
-      await loadMovies();
+      if (editingId) {
+        await apiFetch(`/api/movies/${editingId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(form),
+        });
+        toast('Đã cập nhật thông tin phim!');
+        setEditingId(null);
+      } else {
+        await apiFetch('/api/movies', {
+          method: 'POST',
+          body: JSON.stringify(form),
+        });
+        toast('Đã thêm phim mới thành công!');
+      }
+      setForm(EMPTY_FORM);
+      await loadData();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Không thể thêm phim.');
+      setError(err instanceof ApiError ? err.message : 'Không thể lưu phim.');
     }
   };
 
@@ -143,6 +205,45 @@ export default function AdminPage() {
     setMovies((prev) => prev.filter((m) => m.id !== pendingDelete.id));
     toast(`Đã xóa phim "${pendingDelete.title}".`, 'info');
     setPendingDelete(null);
+  };
+
+  const openEpisodesModal = async (m: Movie) => {
+    setEpMovie(m);
+    setEpLoading(true);
+    try {
+      const d = await apiFetch<{ episodes?: Episode[] }>(`/api/movies/${m.slug}`);
+      const list = d.episodes || [];
+      setEpisodes(list);
+      setEpForm((prev) => ({
+        ...prev,
+        episodeNumber: list.length + 1,
+      }));
+    } finally {
+      setEpLoading(false);
+    }
+  };
+
+  const handleAddEpisode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!epMovie) return;
+    try {
+      await apiFetch(`/api/movies/${epMovie.id}/episodes`, {
+        method: 'POST',
+        body: JSON.stringify(epForm),
+      });
+      toast(`Đã lưu Tập ${epForm.episodeNumber}!`);
+      await openEpisodesModal(epMovie);
+      setEpForm((prev) => ({ ...prev, title: '', description: '', streamUrl: '' }));
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : 'Không thể thêm tập phim.', 'error');
+    }
+  };
+
+  const handleDeleteEpisode = async (epId: string) => {
+    if (!epMovie) return;
+    await apiFetch(`/api/movies/${epMovie.id}/episodes/${epId}`, { method: 'DELETE' });
+    setEpisodes((prev) => prev.filter((e) => e.id !== epId));
+    toast('Đã xóa tập phim.', 'info');
   };
 
   if (authLoading) {
@@ -178,7 +279,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* Bulk Sync 20-40 movies into PostgreSQL in 1 click */}
+      {/* Bulk Sync */}
       <div className="glass-panel space-y-4 rounded-2xl p-6">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-semibold text-white">
@@ -186,7 +287,7 @@ export default function AdminPage() {
             Đồng bộ hàng loạt phim thật vào PostgreSQL
           </h2>
           <p className="text-xs text-slate-400">
-            Tự động lấy hàng loạt phim Public Domain đã lọc an toàn (Safe Search), gán thể loại và lưu thẳng vào Database Neon.
+            Tự động lấy hàng loạt phim Public Domain đã lọc an toàn (Safe Search), gán thể loại và lưu thẳng vào Neon PostgreSQL.
           </p>
         </div>
 
@@ -238,17 +339,9 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* 1-Click Import from Internet Archive */}
+      {/* 1-Click Import */}
       <div className="glass-panel space-y-4 rounded-2xl p-6">
-        <div>
-          <h2 className="text-lg font-semibold text-white">
-            Nhập nhanh phim Full từ Internet Archive (1 chạm)
-          </h2>
-          <p className="text-xs text-slate-400">
-            Tìm phim Public Domain miễn phí và lưu thẳng vào PostgreSQL của CineFlow (hỗ trợ lưu lịch sử xem & yêu thích).
-          </p>
-        </div>
-
+        <h2 className="text-lg font-semibold text-white">Tìm & nhập lẻ phim từ Internet Archive</h2>
         <form onSubmit={handleArchiveSearch} className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sky-300/75" />
@@ -256,7 +349,7 @@ export default function AdminPage() {
               type="text"
               value={archiveQuery}
               onChange={(e) => setArchiveQuery(e.target.value)}
-              placeholder="Nhập từ khóa phim (vd: Chaplin, Horror, Space, Nosferatu...) hoặc để trống xem nổi bật"
+              placeholder="Nhập từ khóa phim (vd: Chaplin, Space, Nosferatu...)"
               className={`w-full pl-10 ${inputClass}`}
             />
           </div>
@@ -303,7 +396,7 @@ export default function AdminPage() {
                   ) : (
                     <Download className="h-3.5 w-3.5" />
                   )}
-                  Nhập vào kho
+                  Nhập
                 </button>
               </div>
             ))}
@@ -311,9 +404,25 @@ export default function AdminPage() {
         )}
       </div>
 
-      {/* Manual Create Form */}
-      <form onSubmit={handleCreate} className="glass-panel grid gap-4 rounded-2xl p-6 md:grid-cols-2">
-        <h2 className="md:col-span-2 text-lg font-semibold text-white">Thêm phim thủ công</h2>
+      {/* Create / Edit Movie Form */}
+      <form onSubmit={handleSubmitMovie} className="glass-panel grid gap-4 rounded-2xl p-6 md:grid-cols-2">
+        <div className="flex items-center justify-between md:col-span-2">
+          <h2 className="text-lg font-semibold text-white">
+            {editingId ? 'Chỉnh sửa thông tin phim' : 'Thêm phim thủ công'}
+          </h2>
+          {editingId && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingId(null);
+                setForm(EMPTY_FORM);
+              }}
+              className="rounded-full border border-sky-200/20 px-3 py-1 text-xs text-slate-300 hover:text-white"
+            >
+              Hủy chỉnh sửa
+            </button>
+          )}
+        </div>
 
         <input
           required
@@ -331,16 +440,14 @@ export default function AdminPage() {
         />
         <input
           required
-          type="url"
-          placeholder="Poster URL (https://...)"
+          placeholder="Poster URL (https://... hoặc /images/...)"
           value={form.posterUrl}
           onChange={(e) => setForm({ ...form, posterUrl: e.target.value })}
           className={inputClass}
         />
         <input
           required
-          type="url"
-          placeholder="Backdrop URL (https://...)"
+          placeholder="Backdrop URL (https://... hoặc /images/...)"
           value={form.backdropUrl}
           onChange={(e) => setForm({ ...form, backdropUrl: e.target.value })}
           className={inputClass}
@@ -351,7 +458,14 @@ export default function AdminPage() {
           placeholder="Stream URL (.m3u8 hoặc .mp4)"
           value={form.streamUrl}
           onChange={(e) => setForm({ ...form, streamUrl: e.target.value })}
-          className={`md:col-span-2 ${inputClass}`}
+          className={inputClass}
+        />
+        <input
+          type="url"
+          placeholder="Trailer YouTube URL (tùy chọn)"
+          value={form.trailerUrl}
+          onChange={(e) => setForm({ ...form, trailerUrl: e.target.value })}
+          className={inputClass}
         />
         <textarea
           required
@@ -376,17 +490,54 @@ export default function AdminPage() {
           className={inputClass}
         />
 
+        {/* Genres Multi-select */}
+        {genres.length > 0 && (
+          <div className="space-y-2 md:col-span-2">
+            <p className="text-xs font-medium text-slate-300">Thể loại phim:</p>
+            <div className="flex flex-wrap gap-2">
+              {genres.map((g) => {
+                const selected = form.genreSlugs.includes(g.slug);
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => toggleGenreSlug(g.slug)}
+                    className={`rounded-full px-3.5 py-1 text-xs font-medium transition ${
+                      selected
+                        ? 'starlight-btn font-semibold'
+                        : 'border border-sky-200/15 bg-[#040a1a]/75 text-slate-300 hover:border-sky-300/40'
+                    }`}
+                  >
+                    {g.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <label className="flex items-center gap-2 text-xs text-slate-300 md:col-span-2">
+          <input
+            type="checkbox"
+            checked={form.featured}
+            onChange={(e) => setForm({ ...form, featured: e.target.checked })}
+            className="h-4 w-4 accent-sky-300"
+          />
+          Hiển thị trên Hero Billboard nổi bật ở Trang chủ
+        </label>
+
         <div className="md:col-span-2">
           <button
             type="submit"
             className="starlight-btn inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold transition"
           >
-            <Plus className="h-4 w-4" />
-            Lưu phim mới
+            {editingId ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+            {editingId ? 'Lưu thay đổi' : 'Lưu phim mới'}
           </button>
         </div>
       </form>
 
+      {/* Movie List */}
       <div className="glass-panel rounded-2xl p-6">
         <h2 className="mb-4 text-lg font-semibold text-white">Danh sách phim ({movies.length})</h2>
         <div className="divide-y divide-sky-200/10">
@@ -403,22 +554,139 @@ export default function AdminPage() {
                 <div className="min-w-0">
                   <p className="truncate font-medium text-white">{m.title}</p>
                   <p className="text-xs text-slate-400">
-                    /{m.slug} • {m.releaseYear}
+                    /{m.slug} • {m.releaseYear} • ★ {m.rating.toFixed(1)}
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setPendingDelete(m)}
-                className="rounded-xl border border-sky-200/15 p-2 text-slate-400 transition hover:border-rose-400/40 hover:text-rose-300"
-                title="Xóa phim"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => openEpisodesModal(m)}
+                  className="rounded-xl border border-sky-200/15 p-2 text-slate-300 transition hover:border-sky-300/45 hover:text-sky-200"
+                  title="Quản lý tập phim (Phim bộ)"
+                >
+                  <ListVideo className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startEdit(m)}
+                  className="rounded-xl border border-sky-200/15 p-2 text-slate-300 transition hover:border-sky-300/45 hover:text-sky-200"
+                  title="Chỉnh sửa phim"
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingDelete(m)}
+                  className="rounded-xl border border-sky-200/15 p-2 text-slate-400 transition hover:border-rose-400/40 hover:text-rose-300"
+                  title="Xóa phim"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
       </div>
+
+      {/* Episodes Modal */}
+      {epMovie && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#020611]/85 p-4 backdrop-blur-md"
+          onClick={() => setEpMovie(null)}
+        >
+          <div
+            className="glass-panel animate-fade-in max-h-[88vh] w-full max-w-2xl space-y-5 overflow-y-auto rounded-3xl p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-sky-200/12 pb-3">
+              <div>
+                <h3 className="text-lg font-bold text-white">Quản lý Tập phim (Phim bộ)</h3>
+                <p className="text-xs text-sky-300">{epMovie.title}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEpMovie(null)}
+                className="rounded-full p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddEpisode} className="grid gap-3 sm:grid-cols-2">
+              <input
+                type="number"
+                min={1}
+                placeholder="Mùa (Season)"
+                value={epForm.seasonNumber}
+                onChange={(e) => setEpForm({ ...epForm, seasonNumber: Number(e.target.value) })}
+                className={inputClass}
+              />
+              <input
+                type="number"
+                min={1}
+                placeholder="Tập số (Episode)"
+                value={epForm.episodeNumber}
+                onChange={(e) => setEpForm({ ...epForm, episodeNumber: Number(e.target.value) })}
+                className={inputClass}
+              />
+              <input
+                required
+                placeholder="Tên tập phim"
+                value={epForm.title}
+                onChange={(e) => setEpForm({ ...epForm, title: e.target.value })}
+                className={`sm:col-span-2 ${inputClass}`}
+              />
+              <input
+                required
+                type="url"
+                placeholder="Link phát (.m3u8 hoặc .mp4)"
+                value={epForm.streamUrl}
+                onChange={(e) => setEpForm({ ...epForm, streamUrl: e.target.value })}
+                className={`sm:col-span-2 ${inputClass}`}
+              />
+              <div className="sm:col-span-2">
+                <button
+                  type="submit"
+                  className="starlight-btn inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-bold"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Thêm / Cập nhật tập
+                </button>
+              </div>
+            </form>
+
+            <div className="space-y-2 border-t border-sky-200/10 pt-4">
+              {epLoading ? (
+                <p className="text-xs text-slate-400">Đang tải danh sách tập...</p>
+              ) : episodes.length === 0 ? (
+                <p className="text-xs text-slate-400">Phim này chưa có tập nào (đang là phim lẻ).</p>
+              ) : (
+                episodes.map((ep) => (
+                  <div
+                    key={ep.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-sky-200/10 bg-[#040a1a]/70 p-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-sky-300">
+                        Mùa {ep.seasonNumber} • Tập {ep.episodeNumber}
+                      </p>
+                      <p className="truncate text-sm text-white">{ep.title}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteEpisode(ep.id)}
+                      className="rounded-lg p-1.5 text-slate-400 hover:text-rose-300"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}

@@ -25,8 +25,44 @@ export interface Movie {
   trailerUrl: string | null;
   rating: number;
   featured: boolean;
+  isSeries?: boolean;
   isPublished: boolean;
   genres: Genre[];
+}
+
+export interface Episode {
+  id: string;
+  movieId: string;
+  seasonNumber: number;
+  episodeNumber: number;
+  title: string;
+  description: string | null;
+  durationSeconds: number;
+  streamUrl: string;
+  thumbnailUrl: string | null;
+}
+
+export interface ReviewItem {
+  id: string;
+  userId: string;
+  movieId: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  user: {
+    id: string;
+    name: string;
+    role: 'USER' | 'ADMIN';
+  };
+}
+
+export interface UserSession {
+  id: string;
+  userAgent: string;
+  ipAddress: string;
+  createdAt: string;
+  expiresAt: string;
+  isCurrent: boolean;
 }
 
 export interface WatchProgress {

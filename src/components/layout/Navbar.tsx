@@ -114,7 +114,10 @@ export function Navbar() {
 
           {user ? (
             <>
-              <div className="hidden items-center gap-2 rounded-full border border-sky-200/15 bg-sky-950/50 px-3.5 py-1.5 text-xs text-sky-100 sm:flex">
+              <Link
+                href="/account"
+                className="hidden items-center gap-2 rounded-full border border-sky-200/15 bg-sky-950/50 px-3.5 py-1.5 text-xs text-sky-100 transition hover:border-sky-300/45 hover:bg-sky-900/60 sm:flex"
+              >
                 <UserIcon className="h-3.5 w-3.5 text-sky-300" />
                 <span>{user.name}</span>
                 {user.role === 'ADMIN' && (
@@ -122,7 +125,7 @@ export function Navbar() {
                     ADMIN
                   </span>
                 )}
-              </div>
+              </Link>
               <button
                 onClick={handleLogout}
                 className="hidden items-center gap-1.5 rounded-full border border-sky-200/15 bg-slate-900/60 px-3.5 py-1.5 text-sm text-slate-200 transition hover:border-sky-300/35 hover:bg-sky-950/60 hover:text-white sm:flex"

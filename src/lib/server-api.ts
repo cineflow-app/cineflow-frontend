@@ -1,4 +1,4 @@
-import type { ArchiveHomeRow, ArchiveMovieItem, Genre, Movie, TmdbMovieSummary } from '@/types';
+import type { ArchiveHomeRow, ArchiveMovieItem, Episode, Genre, Movie, TmdbMovieSummary } from '@/types';
 
 const BACKEND_URL = (process.env.BACKEND_INTERNAL_URL || 'http://localhost:4000').replace(/\/+$/, '');
 
@@ -58,4 +58,11 @@ export async function getExploreInitialData() {
     initialArchiveTotalPages: archiveRes?.totalPages ?? 1,
     initialTmdbConfigured: tmdbStatusRes ? tmdbStatusRes.configured : null,
   };
+}
+
+export async function getMovieDetailServer(slug: string) {
+  return fetchBackendServer<{ movie: Movie; episodes?: Episode[] }>(
+    `/api/movies/${encodeURIComponent(slug)}`,
+    60,
+  );
 }

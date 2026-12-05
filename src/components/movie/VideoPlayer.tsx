@@ -23,6 +23,7 @@ interface VideoPlayerProps {
   initialProgressSeconds?: number;
   isAuthenticated: boolean;
   sourceLabel?: string;
+  onEnded?: () => void;
 }
 
 interface QualityLevel {
@@ -49,6 +50,7 @@ export function VideoPlayer({
   initialProgressSeconds = 0,
   isAuthenticated,
   sourceLabel,
+  onEnded,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -194,7 +196,10 @@ export function VideoPlayer({
     const onPlaying = () => setBuffering(false);
     const onTimeUpdate = () => void saveProgress(video.currentTime, video.duration, false);
     const onPause = () => void saveProgress(video.currentTime, video.duration, true);
-    const onEnded = () => void saveProgress(video.duration, video.duration, true);
+    const onEndedHandler = () => {
+      void saveProgress(video.duration, video.duration, true);
+      onEnded?.();
+    };
 
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -229,7 +234,7 @@ export function VideoPlayer({
     video.addEventListener('playing', onPlaying);
     video.addEventListener('timeupdate', onTimeUpdate);
     video.addEventListener('pause', onPause);
-    video.addEventListener('ended', onEnded);
+    video.addEventListener('ended', onEndedHandler);
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
@@ -241,7 +246,7 @@ export function VideoPlayer({
       video.removeEventListener('playing', onPlaying);
       video.removeEventListener('timeupdate', onTimeUpdate);
       video.removeEventListener('pause', onPause);
-      video.removeEventListener('ended', onEnded);
+      video.removeEventListener('ended', onEndedHandler);
       window.removeEventListener('keydown', onKeyDown);
       if (hls) hls.destroy();
       hlsRef.current = null;
