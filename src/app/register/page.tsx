@@ -1,20 +1,36 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Sparkles } from 'lucide-react';
+import { Check, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { ApiError } from '@/lib/api';
+import { useToast } from '@/components/ui/ToastProvider';
+import { AuthShell } from '@/components/auth/AuthShell';
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const { toast } = useToast();
   const router = useRouter();
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const checks = useMemo(
+    () => ({
+      length: password.length >= 8,
+      upper: /[A-Z]/.test(password),
+      lower: /[a-z]/.test(password),
+      digit: /[0-9]/.test(password),
+    }),
+    [password],
+  );
+  const score = Object.values(checks).filter(Boolean).length;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,6 +38,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       await register(name, email, password);
+      toast('Tạo tài khoản thành công! Chào mừng đến với CineFlow.');
       router.push('/');
       router.refresh();
     } catch (err) {
@@ -37,78 +54,133 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="glass-panel mx-auto mt-10 max-w-md rounded-3xl p-8 shadow-[0_20px_60px_rgba(3,10,28,0.85)]">
-      <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-sky-300/25 bg-sky-300/10 px-3 py-1 text-xs text-sky-200">
-        <Sparkles className="h-3.5 w-3.5" />
-        Thành viên mới
-      </div>
-      <h1 className="text-2xl font-bold text-white">Tạo tài khoản</h1>
-      <p className="mt-1 text-sm text-slate-400">
-        Miễn phí — tự động lưu tiến độ xem phim của bạn.
-      </p>
-
+    <AuthShell
+      badge="Thành viên mới"
+      title="Tạo tài khoản"
+      subtitle="Miễn phí 100% — tự động lưu tiến độ xem, danh sách yêu thích và đánh giá phim."
+    >
       {error && (
-        <div className="mt-4 rounded-xl border border-rose-400/35 bg-rose-950/50 px-4 py-3 text-sm text-rose-200">
+        <div className="mb-4 rounded-xl border border-rose-400/35 bg-rose-950/50 px-4 py-3 text-sm text-rose-200">
           {error}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-sky-100/90">Tên hiển thị</label>
+          <label htmlFor="reg-name" className="mb-1.5 block text-xs font-medium text-sky-100/90">
+            Tên hiển thị
+          </label>
           <input
+            id="reg-name"
             type="text"
             required
             minLength={2}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Nguyễn Văn A"
-            className="w-full rounded-xl border border-sky-200/15 bg-[#040b1d]/80 px-4 py-2.5 text-sm text-white outline-none transition focus:border-sky-300/60"
+            className="w-full rounded-xl border border-sky-200/15 bg-[#040b1d]/85 px-4 py-2.5 text-sm text-white outline-none transition focus:border-sky-300/60"
           />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-sky-100/90">Email</label>
+          <label htmlFor="reg-email" className="mb-1.5 block text-xs font-medium text-sky-100/90">
+            Email
+          </label>
           <input
+            id="reg-email"
             type="email"
             required
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full rounded-xl border border-sky-200/15 bg-[#040b1d]/80 px-4 py-2.5 text-sm text-white outline-none transition focus:border-sky-300/60"
+            className="w-full rounded-xl border border-sky-200/15 bg-[#040b1d]/85 px-4 py-2.5 text-sm text-white outline-none transition focus:border-sky-300/60"
           />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-sky-100/90">
-            Mật khẩu (tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số)
+          <label
+            htmlFor="reg-password"
+            className="mb-1.5 block text-xs font-medium text-sky-100/90"
+          >
+            Mật khẩu
           </label>
-          <input
-            type="password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Ví dụ: CineFlow2026"
-            className="w-full rounded-xl border border-sky-200/15 bg-[#040b1d]/80 px-4 py-2.5 text-sm text-white outline-none transition focus:border-sky-300/60"
-          />
+          <div className="relative">
+            <input
+              id="reg-password"
+              type={showPassword ? 'text' : 'password'}
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Ví dụ: CineFlow2026"
+              className="w-full rounded-xl border border-sky-200/15 bg-[#040b1d]/85 py-2.5 pr-11 pl-4 text-sm text-white outline-none transition focus:border-sky-300/60"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition hover:text-sky-200"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+
+          {/* Live Password Strength Meter */}
+          <div className="mt-2.5 space-y-2">
+            <div className="grid grid-cols-4 gap-1.5">
+              {[1, 2, 3, 4].map((bar) => (
+                <div
+                  key={bar}
+                  className={`h-1.5 rounded-full transition-all ${
+                    score >= bar
+                      ? score === 4
+                        ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]'
+                        : score >= 2
+                          ? 'bg-sky-400'
+                          : 'bg-amber-400'
+                      : 'bg-slate-800'
+                  }`}
+                />
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-1 text-[11px]">
+              {[
+                { ok: checks.length, label: 'Tối thiểu 8 ký tự' },
+                { ok: checks.upper, label: 'Có chữ in hoa (A-Z)' },
+                { ok: checks.lower, label: 'Có chữ thường (a-z)' },
+                { ok: checks.digit, label: 'Có chữ số (0-9)' },
+              ].map((item) => (
+                <span
+                  key={item.label}
+                  className={`inline-flex items-center gap-1 ${
+                    item.ok ? 'text-emerald-300' : 'text-slate-500'
+                  }`}
+                >
+                  <Check className={`h-3 w-3 ${item.ok ? 'opacity-100' : 'opacity-30'}`} />
+                  {item.label}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
 
         <button
           type="submit"
-          disabled={submitting}
-          className="starlight-btn w-full rounded-full py-2.5 text-sm font-bold transition disabled:opacity-50"
+          disabled={submitting || score < 4}
+          className="starlight-btn w-full rounded-xl py-2.5 text-sm font-bold transition disabled:opacity-50"
         >
-          {submitting ? 'Đang tạo tài khoản...' : 'Đăng ký'}
+          {submitting ? 'Đang tạo tài khoản...' : 'Tạo tài khoản ngay'}
         </button>
       </form>
 
       <p className="mt-6 text-center text-xs text-slate-400">
         Đã có tài khoản?{' '}
-        <Link href="/login" className="text-sky-300 hover:underline">
+        <Link href="/login" className="font-semibold text-sky-300 hover:underline">
           Đăng nhập
         </Link>
       </p>
-    </div>
+    </AuthShell>
   );
 }
