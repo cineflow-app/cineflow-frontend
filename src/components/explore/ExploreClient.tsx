@@ -14,6 +14,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
+import { useAuth } from '@/hooks/useAuth';
 import { ArchiveMovieCard, TmdbMovieCard } from '@/components/movie/ExternalMovieCards';
 import { QuickPreviewModal } from '@/components/movie/QuickPreviewModal';
 import { MovieGridSkeleton } from '@/components/ui/Skeletons';
@@ -52,10 +53,14 @@ export function ExploreClient({
   initialTmdbConfigured,
 }: ExploreClientProps) {
   const searchParams = useSearchParams();
+  const { user } = useAuth();
   const initialTab = searchParams.get('tab') === 'tmdb' ? 'tmdb' : 'archive';
   const initialCategory = searchParams.get('category') || 'all';
+  const showTmdbTab = initialTmdbConfigured !== false || user?.role === 'ADMIN';
 
-  const [activeTab, setActiveTab] = useState<'archive' | 'tmdb'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'archive' | 'tmdb'>(
+    initialTab === 'tmdb' && showTmdbTab ? 'tmdb' : 'archive',
+  );
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
 
   const [archiveCategory, setArchiveCategory] = useState<string>(initialCategory);
@@ -195,28 +200,30 @@ export function ExploreClient({
             </p>
           </div>
 
-          <div className="inline-flex rounded-full border border-sky-200/15 bg-[#040a1a]/80 p-1">
-            <button
-              type="button"
-              onClick={() => setActiveTab('archive')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-                activeTab === 'archive' ? 'starlight-btn' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <Film className="h-4 w-4" />
-              Phim Full Miễn Phí
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('tmdb')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-                activeTab === 'tmdb' ? 'starlight-btn' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <TrendingUp className="h-4 w-4" />
-              TMDB & Trailer
-            </button>
-          </div>
+          {showTmdbTab && (
+            <div className="inline-flex rounded-full border border-sky-200/15 bg-[#040a1a]/80 p-1">
+              <button
+                type="button"
+                onClick={() => setActiveTab('archive')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                  activeTab === 'archive' ? 'starlight-btn' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <Film className="h-4 w-4" />
+                Phim Full Miễn Phí
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('tmdb')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                  activeTab === 'tmdb' ? 'starlight-btn' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <TrendingUp className="h-4 w-4" />
+                TMDB & Trailer
+              </button>
+            </div>
+          )}
         </div>
       </section>
 

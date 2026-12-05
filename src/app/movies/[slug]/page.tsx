@@ -3,25 +3,41 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Bookmark, BookmarkCheck, Calendar, Clock, Play, Star } from 'lucide-react';
-import { apiFetch, formatDuration } from '@/lib/api';
+import {
+  ArrowLeft,
+  Bookmark,
+  BookmarkCheck,
+  Calendar,
+  Clock,
+  Film,
+  Play,
+  Share2,
+  Star,
+  X,
+} from 'lucide-react';
+import { apiFetch, extractYoutubeEmbedUrl, formatDuration } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/components/ui/ToastProvider';
 import { SmartImage } from '@/components/ui/SmartImage';
 import { DetailSkeleton } from '@/components/ui/Skeletons';
+import { RelatedMovies } from '@/components/movie/RelatedMovies';
 import type { Movie, WatchProgress } from '@/types';
 
 export default function MovieDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
   const { user } = useAuth();
+  const { toast } = useToast();
   const [movie, setMovie] = useState<Movie | null>(null);
   const [progress, setProgress] = useState<WatchProgress | null>(null);
   const [inWatchlist, setInWatchlist] = useState(false);
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
+  const [trailerOpen, setTrailerOpen] = useState(false);
 
   useEffect(() => {
     setLoading(true);
+    setTrailerOpen(false);
     void apiFetch<{ movie: Movie; watchProgress: WatchProgress | null; inWatchlist: boolean }>(
       `/api/movies/${slug}`,
     )
@@ -34,8 +50,18 @@ export default function MovieDetailPage() {
       .finally(() => setLoading(false));
   }, [slug]);
 
+  useEffect(() => {
+    if (!trailerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTrailerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [trailerOpen]);
+
   const handleToggleWatchlist = async () => {
     if (!user) {
+      toast('Vui lòng đăng nhập để lưu phim yêu thích.', 'info');
       router.push('/login');
       return;
     }
@@ -45,12 +71,34 @@ export default function MovieDetailPage() {
       if (inWatchlist) {
         await apiFetch(`/api/watchlist/${movie.id}`, { method: 'DELETE' });
         setInWatchlist(false);
+        toast('Đã bỏ khỏi danh sách yêu thích.', 'info');
       } else {
         await apiFetch(`/api/watchlist/${movie.id}`, { method: 'POST' });
         setInWatchlist(true);
+        toast('Đã thêm vào danh sách yêu thích!');
       }
     } finally {
       setToggling(false);
+    }
+  };
+
+  const handleShare = async () => {
+    if (!movie || typeof window === 'undefined') return;
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: movie.title, text: movie.description, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        toast('Đã sao chép liên kết phim để chia sẻ!');
+      }
+    } catch {
+      try {
+        await navigator.clipboard.writeText(url);
+        toast('Đã sao chép liên kết phim để chia sẻ!');
+      } catch {
+        toast('Không thể sao chép liên kết.', 'error');
+      }
     }
   };
 
@@ -69,8 +117,10 @@ export default function MovieDetailPage() {
     );
   }
 
+  const trailerEmbedUrl = extractYoutubeEmbedUrl(movie.trailerUrl);
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <Link href="/" className="inline-flex items-center gap-2 text-sm text-sky-200/80 hover:text-sky-200">
         <ArrowLeft className="h-4 w-4" />
         Quay lại danh sách phim
@@ -110,7 +160,7 @@ export default function MovieDetailPage() {
               ))}
             </div>
 
-            <h1 className="text-3xl font-extrabold text-white sm:text-4xl">{movie.title}</h1>
+            <h1 className="starlight-text text-3xl font-extrabold sm:text-4xl">{movie.title}</h1>
 
             <div className="flex flex-wrap items-center gap-5 text-sm text-slate-300">
               <span className="flex items-center gap-1.5 text-sky-300">
@@ -143,6 +193,7 @@ export default function MovieDetailPage() {
               </Link>
 
               <button
+                type="button"
                 onClick={handleToggleWatchlist}
                 disabled={toggling}
                 className="inline-flex items-center gap-2 rounded-full border border-sky-200/20 bg-slate-900/70 px-5 py-3 text-sm font-semibold text-sky-100 transition hover:border-sky-300/40 hover:bg-sky-950/60 disabled:opacity-50"
@@ -160,20 +211,73 @@ export default function MovieDetailPage() {
                 )}
               </button>
 
-              {movie.trailerUrl && (
-                <a
-                  href={movie.trailerUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-sky-200/15 px-5 py-3 text-sm font-medium text-slate-300 transition hover:border-sky-300/35 hover:text-white"
+              {trailerEmbedUrl && (
+                <button
+                  type="button"
+                  onClick={() => setTrailerOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-full border border-sky-200/20 bg-slate-900/60 px-5 py-3 text-sm font-medium text-sky-100 transition hover:border-sky-300/45 hover:bg-sky-950/60"
                 >
+                  <Film className="h-4 w-4 text-sky-300" />
                   Xem Trailer
-                </a>
+                </button>
               )}
+
+              <button
+                type="button"
+                onClick={handleShare}
+                className="inline-flex items-center gap-2 rounded-full border border-sky-200/15 bg-slate-900/50 px-4 py-3 text-sm font-medium text-slate-300 transition hover:border-sky-300/40 hover:text-white"
+              >
+                <Share2 className="h-4 w-4" />
+                Chia sẻ
+              </button>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Related Movies */}
+      <RelatedMovies
+        currentMovieId={movie.id}
+        primaryGenreSlug={movie.genres[0]?.slug}
+        title="Có thể bạn cũng thích"
+      />
+
+      {/* Inline Trailer Modal */}
+      {trailerOpen && trailerEmbedUrl && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#020611]/85 p-4 backdrop-blur-md"
+          onClick={() => setTrailerOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Trailer ${movie.title}`}
+        >
+          <div
+            className="glass-panel animate-fade-in relative w-full max-w-4xl overflow-hidden rounded-3xl shadow-[0_30px_100px_rgba(0,0,0,0.9)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-sky-200/12 px-5 py-3.5">
+              <span className="text-sm font-semibold text-white">Trailer — {movie.title}</span>
+              <button
+                type="button"
+                onClick={() => setTrailerOpen(false)}
+                aria-label="Đóng trailer"
+                className="rounded-full p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="aspect-video w-full bg-black">
+              <iframe
+                src={trailerEmbedUrl}
+                title={`Trailer ${movie.title}`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="h-full w-full"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

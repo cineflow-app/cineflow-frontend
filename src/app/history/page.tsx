@@ -5,14 +5,18 @@ import Link from 'next/link';
 import { Clock, Trash2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/components/ui/ToastProvider';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { MovieCard } from '@/components/movie/MovieCard';
 import { MovieGridSkeleton } from '@/components/ui/Skeletons';
 import type { WatchHistoryItem } from '@/types';
 
 export default function HistoryPage() {
   const { user, loading: authLoading } = useAuth();
+  const { toast } = useToast();
   const [items, setItems] = useState<WatchHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   const loadHistory = async () => {
     setLoading(true);
@@ -35,11 +39,14 @@ export default function HistoryPage() {
   const removeOne = async (movieId: string) => {
     await apiFetch(`/api/history/${movieId}`, { method: 'DELETE' });
     setItems((prev) => prev.filter((i) => i.movieId !== movieId));
+    toast('Đã xóa phim khỏi lịch sử xem.', 'info');
   };
 
   const clearAll = async () => {
     await apiFetch('/api/history', { method: 'DELETE' });
     setItems([]);
+    setConfirmClearOpen(false);
+    toast('Đã xóa toàn bộ lịch sử xem.', 'info');
   };
 
   if (!authLoading && !user) {
@@ -65,7 +72,8 @@ export default function HistoryPage() {
         </h1>
         {items.length > 0 && (
           <button
-            onClick={clearAll}
+            type="button"
+            onClick={() => setConfirmClearOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/15 bg-slate-900/70 px-4 py-2 text-xs font-medium text-slate-300 transition hover:border-rose-400/40 hover:text-rose-300"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -105,6 +113,14 @@ export default function HistoryPage() {
           ))}
         </div>
       )}
+      <ConfirmDialog
+        open={confirmClearOpen}
+        title="Xóa toàn bộ lịch sử xem?"
+        description="Hành động này sẽ xóa toàn bộ tiến độ xem phim của bạn và không thể hoàn tác."
+        confirmLabel="Xóa tất cả"
+        onConfirm={clearAll}
+        onCancel={() => setConfirmClearOpen(false)}
+      />
     </div>
   );
 }

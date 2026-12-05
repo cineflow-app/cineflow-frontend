@@ -5,12 +5,14 @@ import Link from 'next/link';
 import { Bookmark, Trash2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/components/ui/ToastProvider';
 import { MovieCard } from '@/components/movie/MovieCard';
 import { MovieGridSkeleton } from '@/components/ui/Skeletons';
 import type { WatchlistItem } from '@/types';
 
 export default function WatchlistPage() {
   const { user, loading: authLoading } = useAuth();
+  const { toast } = useToast();
   const [items, setItems] = useState<WatchlistItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -28,6 +30,7 @@ export default function WatchlistPage() {
   const remove = async (movieId: string) => {
     await apiFetch(`/api/watchlist/${movieId}`, { method: 'DELETE' });
     setItems((prev) => prev.filter((i) => i.movieId !== movieId));
+    toast('Đã bỏ phim khỏi danh sách yêu thích.', 'info');
   };
 
   if (!authLoading && !user) {

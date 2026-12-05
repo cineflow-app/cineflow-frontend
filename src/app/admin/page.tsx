@@ -4,14 +4,18 @@ import { useEffect, useState } from 'react';
 import { Download, Layers, Loader2, Plus, Search, Shield, Trash2 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/components/ui/ToastProvider';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SmartImage } from '@/components/ui/SmartImage';
 import type { ArchiveMovieItem, Movie } from '@/types';
 
 export default function AdminPage() {
   const { user, loading: authLoading } = useAuth();
+  const { toast } = useToast();
   const [movies, setMovies] = useState<Movie[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Movie | null>(null);
 
   // Quick Archive Import state
   const [archiveQuery, setArchiveQuery] = useState('');
@@ -133,9 +137,12 @@ export default function AdminPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    await apiFetch(`/api/movies/${id}`, { method: 'DELETE' });
-    setMovies((prev) => prev.filter((m) => m.id !== id));
+  const handleDeleteConfirm = async () => {
+    if (!pendingDelete) return;
+    await apiFetch(`/api/movies/${pendingDelete.id}`, { method: 'DELETE' });
+    setMovies((prev) => prev.filter((m) => m.id !== pendingDelete.id));
+    toast(`Đã xóa phim "${pendingDelete.title}".`, 'info');
+    setPendingDelete(null);
   };
 
   if (authLoading) {
@@ -401,7 +408,8 @@ export default function AdminPage() {
                 </div>
               </div>
               <button
-                onClick={() => handleDelete(m.id)}
+                type="button"
+                onClick={() => setPendingDelete(m)}
                 className="rounded-xl border border-sky-200/15 p-2 text-slate-400 transition hover:border-rose-400/40 hover:text-rose-300"
                 title="Xóa phim"
               >
@@ -411,6 +419,15 @@ export default function AdminPage() {
           ))}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Xác nhận xóa phim?"
+        description={`Bạn có chắc muốn xóa "${pendingDelete?.title || ''}" khỏi kho CineFlow không?`}
+        confirmLabel="Xóa phim"
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

@@ -3,16 +3,19 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Share2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/components/ui/ToastProvider';
 import { VideoPlayer } from '@/components/movie/VideoPlayer';
+import { RelatedMovies } from '@/components/movie/RelatedMovies';
 import { PlayerSkeleton } from '@/components/ui/Skeletons';
 import type { Movie, WatchProgress } from '@/types';
 
 export default function WatchPage() {
   const { slug } = useParams<{ slug: string }>();
   const { user } = useAuth();
+  const { toast } = useToast();
   const [movie, setMovie] = useState<Movie | null>(null);
   const [progress, setProgress] = useState<WatchProgress | null>(null);
   const [loading, setLoading] = useState(true);
@@ -27,6 +30,16 @@ export default function WatchPage() {
       .catch(() => setMovie(null))
       .finally(() => setLoading(false));
   }, [slug]);
+
+  const handleShare = async () => {
+    if (!movie || typeof window === 'undefined') return;
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast('Đã sao chép liên kết xem phim!');
+    } catch {
+      toast('Không thể sao chép liên kết.', 'error');
+    }
+  };
 
   if (loading) {
     return <PlayerSkeleton />;
@@ -44,8 +57,8 @@ export default function WatchPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-5xl space-y-8">
+      <div className="flex items-center justify-between gap-3">
         <Link
           href={`/movies/${movie.slug}`}
           className="inline-flex items-center gap-2 text-sm text-sky-200/80 hover:text-sky-200"
@@ -53,9 +66,19 @@ export default function WatchPage() {
           <ArrowLeft className="h-4 w-4" />
           Quay lại chi tiết phim
         </Link>
-        <span className="rounded-full border border-sky-200/15 bg-sky-300/10 px-3 py-0.5 text-xs text-sky-200">
-          {movie.releaseYear}
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleShare}
+            className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/15 bg-slate-900/60 px-3 py-1 text-xs text-slate-300 transition hover:border-sky-300/40 hover:text-sky-100"
+          >
+            <Share2 className="h-3.5 w-3.5" />
+            Chia sẻ
+          </button>
+          <span className="rounded-full border border-sky-200/15 bg-sky-300/10 px-3 py-1 text-xs text-sky-200">
+            {movie.releaseYear}
+          </span>
+        </div>
       </div>
 
       <VideoPlayer
@@ -67,9 +90,15 @@ export default function WatchPage() {
       />
 
       <div className="glass-panel space-y-2 rounded-2xl p-6">
-        <h1 className="text-2xl font-bold text-white">{movie.title}</h1>
+        <h1 className="starlight-text text-2xl font-bold">{movie.title}</h1>
         <p className="text-sm leading-relaxed text-slate-300">{movie.description}</p>
       </div>
+
+      <RelatedMovies
+        currentMovieId={movie.id}
+        primaryGenreSlug={movie.genres[0]?.slug}
+        title="Xem tiếp phim tương tự"
+      />
     </div>
   );
 }

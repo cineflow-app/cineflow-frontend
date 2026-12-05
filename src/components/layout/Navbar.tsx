@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -9,17 +9,31 @@ import {
   Compass,
   LogOut,
   Menu,
+  Search,
   Shield,
   User as UserIcon,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { CommandSearch } from '@/components/layout/CommandSearch';
 
 export function Navbar() {
   const { user, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -85,6 +99,19 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Tìm kiếm phim (Ctrl+K)"
+            className="inline-flex items-center gap-2 rounded-full border border-sky-200/15 bg-slate-900/60 px-3 py-1.5 text-xs text-slate-300 transition hover:border-sky-300/40 hover:bg-sky-950/60 hover:text-sky-100"
+          >
+            <Search className="h-3.5 w-3.5 text-sky-300" />
+            <span className="hidden lg:inline">Tìm nhanh...</span>
+            <kbd className="hidden rounded border border-sky-200/15 bg-[#040a1a] px-1.5 py-0.5 font-mono text-[10px] text-sky-200/80 lg:inline">
+              Ctrl K
+            </kbd>
+          </button>
+
           {user ? (
             <>
               <div className="hidden items-center gap-2 rounded-full border border-sky-200/15 bg-sky-950/50 px-3.5 py-1.5 text-xs text-sky-100 sm:flex">
@@ -207,6 +234,7 @@ export function Navbar() {
           </div>
         </div>
       )}
+      <CommandSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
     </header>
   );
 }
