@@ -150,7 +150,11 @@ export function VideoPlayer({
       hls = new Hls({
         enableWorker: true,
         lowLatencyMode: false,
-        maxBufferLength: 30,
+        startLevel: -1,
+        capLevelToPlayerSize: true,
+        maxBufferLength: 20,
+        maxMaxBufferLength: 60,
+        backBufferLength: 30,
       });
       hlsRef.current = hls;
       hls.loadSource(streamUrl);
@@ -316,7 +320,7 @@ export function VideoPlayer({
             poster={posterUrl || '/images/fallback-backdrop.svg'}
             controls
             playsInline
-            preload="metadata"
+            preload="auto"
             className="h-full w-full"
           >
             {subtitleUrl && (

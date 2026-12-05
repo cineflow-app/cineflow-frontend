@@ -56,4 +56,15 @@ test.describe('CineFlow E2E — Auth, Catalog & UX', () => {
     await expect(page.getByRole('heading', { name: /Khám phá hàng nghìn bộ phim/i })).toBeVisible();
     await expect(page.getByText(/FULL FREE/i).first()).toBeVisible({ timeout: 20_000 });
   });
+
+  test('Watch page loads HLS and Archive MP4 video players without errors', async ({ page }) => {
+    await page.goto('/watch/sintel');
+    const video = page.locator('video').first();
+    await expect(video).toBeVisible();
+    await expect(page.getByText('Đang tải luồng phim...')).toBeHidden({ timeout: 20_000 });
+
+    await page.goto('/watch/the-pied-piper-of-hamelin');
+    await expect(page.locator('video').first()).toBeVisible();
+    await expect(page.getByText('Đang tải luồng phim...')).toBeHidden({ timeout: 20_000 });
+  });
 });
