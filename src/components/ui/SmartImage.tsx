@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface SmartImageProps {
   src: string;
@@ -17,6 +17,7 @@ export function SmartImage({
   className = '',
   priority = false,
 }: SmartImageProps) {
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [currentSrc, setCurrentSrc] = useState(src || fallbackSrc);
   const [loaded, setLoaded] = useState(false);
 
@@ -25,16 +26,52 @@ export function SmartImage({
     setLoaded(false);
   }, [src, fallbackSrc]);
 
+  // Handle already-cached images that finish before onLoad attaches + 6s safety timeout
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete) {
+      if (img.naturalWidth >= 20) {
+        setLoaded(true);
+      } else if (currentSrc !== fallbackSrc) {
+        setCurrentSrc(fallbackSrc);
+      } else {
+        setLoaded(true);
+      }
+      return;
+    }
+
+    const timeout = setTimeout(() => {
+      setLoaded((alreadyLoaded) => {
+        if (alreadyLoaded) return true;
+        if (currentSrc !== fallbackSrc) {
+          setCurrentSrc(fallbackSrc);
+          return false;
+        }
+        return true;
+      });
+    }, 6000);
+
+    return () => clearTimeout(timeout);
+  }, [currentSrc, fallbackSrc]);
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#07132b]">
       {!loaded && <div aria-hidden="true" className="skeleton-shimmer absolute inset-0" />}
       <img
+        ref={imgRef}
         src={currentSrc}
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
         referrerPolicy="no-referrer"
-        onLoad={() => setLoaded(true)}
+        onLoad={(e) => {
+          const el = e.currentTarget;
+          if (el.naturalWidth < 20 && currentSrc !== fallbackSrc) {
+            setCurrentSrc(fallbackSrc);
+          } else {
+            setLoaded(true);
+          }
+        }}
         onError={() => {
           if (currentSrc !== fallbackSrc) {
             setCurrentSrc(fallbackSrc);
