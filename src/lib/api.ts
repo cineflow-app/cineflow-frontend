@@ -60,7 +60,8 @@ export async function apiFetch<T>(
 }
 
 export function formatDuration(totalSeconds: number): string {
-  const sec = Math.max(0, Math.floor(totalSeconds));
+  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return '0:00';
+  const sec = Math.floor(totalSeconds);
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
   const s = sec % 60;

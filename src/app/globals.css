@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-be-vietnam), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
 :root {
   color-scheme: dark;
   --night-bg: #030712;
@@ -10,13 +14,13 @@
 
 html {
   scroll-behavior: smooth;
+  text-rendering: optimizeLegibility;
 }
 
 body {
-  background: radial-gradient(ellipse at top, #0c1d3d 0%, #050b1a 48%, #02050d 100%);
+  background: radial-gradient(ellipse at top, #0d2146 0%, #050c1e 48%, #02050d 100%);
   background-attachment: fixed;
   color: #e2e8f0;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow-x: hidden;
 }
 
@@ -29,32 +33,43 @@ body {
   background: #040915;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(125, 211, 252, 0.22);
+  background: rgba(125, 211, 252, 0.24);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(125, 211, 252, 0.42);
+  background: rgba(125, 211, 252, 0.45);
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes twinkle {
   0%, 100% {
-    opacity: 0.25;
+    opacity: 0.22;
     transform: scale(0.85);
   }
   50% {
     opacity: 1;
-    transform: scale(1.2);
+    transform: scale(1.22);
   }
 }
 
 @keyframes floatGlow {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.35;
+    opacity: 0.34;
   }
   50% {
     transform: translate3d(18px, -12px, 0) scale(1.06);
-    opacity: 0.55;
+    opacity: 0.56;
   }
 }
 
@@ -64,7 +79,7 @@ body {
     opacity: 0;
   }
   8% {
-    opacity: 0.9;
+    opacity: 0.92;
   }
   22% {
     transform: translate3d(-260px, 160px, 0) rotate(-32deg);
@@ -74,6 +89,19 @@ body {
     transform: translate3d(-260px, 160px, 0) rotate(-32deg);
     opacity: 0;
   }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-twinkle {
@@ -89,36 +117,40 @@ body {
 }
 
 .glass-panel {
-  background: rgba(9, 20, 42, 0.62);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(186, 230, 253, 0.13);
+  background: linear-gradient(155deg, rgba(13, 28, 58, 0.68) 0%, rgba(7, 16, 36, 0.62) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(186, 230, 253, 0.14);
+  box-shadow: inset 0 1px 0 rgba(224, 242, 254, 0.08);
+}
+
+.starlight-text {
+  background: linear-gradient(120deg, #ffffff 0%, #e0f2fe 55%, #7dd3fc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .starlight-btn {
-  background: linear-gradient(135deg, #38bdf8 0%, #7dd3fc 50%, #93c5fd 100%);
+  background: linear-gradient(135deg, #38bdf8 0%, #7dd3fc 52%, #bae6fd 100%);
   color: #030a18;
   box-shadow: 0 0 24px rgba(125, 211, 252, 0.28);
+  transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
 }
 .starlight-btn:hover {
-  filter: brightness(1.08);
-  box-shadow: 0 0 32px rgba(125, 211, 252, 0.45);
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 0 34px rgba(125, 211, 252, 0.46);
 }
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
+.starlight-btn:active {
+  transform: translateY(0);
 }
 
 .skeleton-shimmer {
   background: linear-gradient(
     110deg,
     rgba(13, 28, 58, 0.72) 20%,
-    rgba(56, 189, 248, 0.16) 50%,
+    rgba(125, 211, 252, 0.18) 50%,
     rgba(13, 28, 58, 0.72) 80%
   );
   background-size: 200% 100%;
@@ -126,9 +158,11 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
   .animate-twinkle,
   .animate-float-glow,
-  .animate-shooting-star {
+  .animate-shooting-star,
+  .skeleton-shimmer {
     animation: none;
   }
 }

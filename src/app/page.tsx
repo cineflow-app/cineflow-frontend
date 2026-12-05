@@ -107,7 +107,7 @@ export default function HomePage() {
                 <Sparkles className="h-3.5 w-3.5 text-sky-300" />
                 Đêm chiếu nổi bật
               </span>
-              <h1 className="text-3xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_20px_rgba(125,211,252,0.2)] sm:text-5xl">
+              <h1 className="starlight-text text-3xl font-extrabold tracking-tight drop-shadow-[0_2px_20px_rgba(125,211,252,0.2)] sm:text-5xl">
                 {heroMovie.title}
               </h1>
               <p className="line-clamp-3 text-sm leading-relaxed text-slate-300 sm:text-base">
