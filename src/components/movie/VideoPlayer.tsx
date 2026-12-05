@@ -194,6 +194,13 @@ export function VideoPlayer({
     const onWaiting = () => setBuffering(true);
     const onCanPlay = () => setBuffering(false);
     const onPlaying = () => setBuffering(false);
+    const onLoadedData = () => setBuffering(false);
+    const onVideoError = () => {
+      setBuffering(false);
+      setErrorText(
+        'Không thể tải luồng video này (máy chủ nguồn đang chậm hoặc file không tương thích). Bấm "Thử lại" để kết nối lại.',
+      );
+    };
     const onTimeUpdate = () => void saveProgress(video.currentTime, video.duration, false);
     const onPause = () => void saveProgress(video.currentTime, video.duration, true);
     const onEndedHandler = () => {
@@ -232,6 +239,8 @@ export function VideoPlayer({
     video.addEventListener('waiting', onWaiting);
     video.addEventListener('canplay', onCanPlay);
     video.addEventListener('playing', onPlaying);
+    video.addEventListener('loadeddata', onLoadedData);
+    video.addEventListener('error', onVideoError);
     video.addEventListener('timeupdate', onTimeUpdate);
     video.addEventListener('pause', onPause);
     video.addEventListener('ended', onEndedHandler);
@@ -244,6 +253,8 @@ export function VideoPlayer({
       video.removeEventListener('waiting', onWaiting);
       video.removeEventListener('canplay', onCanPlay);
       video.removeEventListener('playing', onPlaying);
+      video.removeEventListener('loadeddata', onLoadedData);
+      video.removeEventListener('error', onVideoError);
       video.removeEventListener('timeupdate', onTimeUpdate);
       video.removeEventListener('pause', onPause);
       video.removeEventListener('ended', onEndedHandler);
@@ -305,8 +316,7 @@ export function VideoPlayer({
             poster={posterUrl || '/images/fallback-backdrop.svg'}
             controls
             playsInline
-            preload="auto"
-            crossOrigin="anonymous"
+            preload="metadata"
             className="h-full w-full"
           >
             {subtitleUrl && (
