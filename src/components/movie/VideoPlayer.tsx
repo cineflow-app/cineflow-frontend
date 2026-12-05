@@ -3,22 +3,33 @@
 import { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import {
+  BookmarkPlus,
   CheckCircle2,
+  Expand,
+  FastForward,
   Gauge,
   Keyboard,
   Loader2,
   Maximize2,
   Minimize2,
+  Moon,
+  PictureInPicture2,
   RefreshCw,
+  Rewind,
   Settings2,
+  SkipForward,
+  Sparkles,
   Subtitles,
+  X,
 } from 'lucide-react';
 import { apiFetch, formatDuration } from '@/lib/api';
+import type { ArchiveQualitySource } from '@/types';
 
 interface VideoPlayerProps {
   movieId?: string;
   localStorageKey?: string;
   streamUrl: string;
+  qualitySources?: ArchiveQualitySource[];
   posterUrl: string;
   initialProgressSeconds?: number;
   isAuthenticated: boolean;
@@ -31,7 +42,15 @@ interface QualityLevel {
   label: string;
 }
 
+type PicturePreset = 'standard' | 'vivid' | 'night';
+
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
+const PICTURE_FILTER_MAP: Record<PicturePreset, string> = {
+  standard: 'none',
+  vivid: 'contrast(1.07) saturate(1.12) brightness(1.03)',
+  night: 'sepia(0.16) brightness(0.92) contrast(1.04)',
+};
 
 function srtToVtt(srtText: string): string {
   const normalized = srtText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
@@ -46,6 +65,7 @@ export function VideoPlayer({
   movieId,
   localStorageKey,
   streamUrl,
+  qualitySources = [],
   posterUrl,
   initialProgressSeconds = 0,
   isAuthenticated,
@@ -56,23 +76,63 @@ export function VideoPlayer({
   const hlsRef = useRef<Hls | null>(null);
   const subtitleInputRef = useRef<HTMLInputElement | null>(null);
   const lastSavedRef = useRef<number>(initialProgressSeconds);
+  const switchSeekRef = useRef<number>(0);
 
+  const [activeStreamUrl, setActiveStreamUrl] = useState<string>(streamUrl);
   const [statusText, setStatusText] = useState<string>('');
+  const [osdText, setOsdText] = useState<string | null>(null);
   const [buffering, setBuffering] = useState<boolean>(true);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
-  // Advanced Netflix-style controls
+  // Pro Cinema Controls
   const [levels, setLevels] = useState<QualityLevel[]>([]);
   const [currentLevel, setCurrentLevel] = useState<number>(-1);
   const [playbackRate, setPlaybackRate] = useState<number>(1);
   const [theaterMode, setTheaterMode] = useState<boolean>(false);
+  const [fillFrame, setFillFrame] = useState<boolean>(false);
+  const [picturePreset, setPicturePreset] = useState<PicturePreset>('standard');
+  const [sleepMinutes, setSleepMinutes] = useState<number>(0);
+  const [showSkipIntro, setShowSkipIntro] = useState<boolean>(false);
   const [subtitleUrl, setSubtitleUrl] = useState<string | null>(null);
   const [subtitleName, setSubtitleName] = useState<string | null>(null);
+  const [bookmarks, setBookmarks] = useState<number[]>([]);
 
   const canSaveDbHistory = Boolean(isAuthenticated && movieId);
+  const bookmarkStorageKey = `cineflow:bookmarks:${movieId || localStorageKey || streamUrl}`;
+
+  const flashOsd = (msg: string) => {
+    setOsdText(msg);
+    setTimeout(() => {
+      setOsdText((prev) => (prev === msg ? null : prev));
+    }, 1500);
+  };
+
+  useEffect(() => {
+    setActiveStreamUrl(streamUrl);
+  }, [streamUrl]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem(bookmarkStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as number[];
+        if (Array.isArray(parsed)) setBookmarks(parsed);
+      } else {
+        setBookmarks([]);
+      }
+    } catch {
+      setBookmarks([]);
+    }
+  }, [bookmarkStorageKey]);
 
   const getInitialTime = (): number => {
+    if (switchSeekRef.current > 2) {
+      const target = switchSeekRef.current;
+      switchSeekRef.current = 0;
+      return target;
+    }
     if (initialProgressSeconds > 5) return initialProgressSeconds;
     if (localStorageKey && typeof window !== 'undefined') {
       try {
@@ -107,7 +167,7 @@ export function VideoPlayer({
         });
         setStatusText(`Đã lưu tiến độ tại ${formatDuration(rounded)}`);
       } catch {
-        // Tự động thử lại ở chu kỳ tiếp theo
+        // Retry on next cycle
       }
     } else if (localStorageKey && typeof window !== 'undefined') {
       try {
@@ -121,7 +181,7 @@ export function VideoPlayer({
         );
         setStatusText(`Đã lưu cục bộ tại ${formatDuration(rounded)}`);
       } catch {
-        // Ignore storage quota errors
+        // Ignore storage errors
       }
     }
   };
@@ -136,7 +196,7 @@ export function VideoPlayer({
     setCurrentLevel(-1);
 
     let hls: Hls | null = null;
-    const isHls = streamUrl.includes('.m3u8');
+    const isHls = activeStreamUrl.includes('.m3u8');
     const resumeAt = getInitialTime();
 
     const seekToInitial = () => {
@@ -151,20 +211,25 @@ export function VideoPlayer({
         enableWorker: true,
         lowLatencyMode: false,
         startLevel: -1,
-        capLevelToPlayerSize: true,
+        // Unlock Full HD 1080p even on compact/HiDPI viewports
+        capLevelToPlayerSize: false,
         maxBufferLength: 18,
         maxMaxBufferLength: 40,
         maxBufferSize: 30 * 1000 * 1000,
         backBufferLength: 15,
       });
       hlsRef.current = hls;
-      hls.loadSource(streamUrl);
+      hls.loadSource(activeStreamUrl);
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, (_evt, data) => {
         const parsedLevels: QualityLevel[] = data.levels
           .map((lvl, idx) => ({
             index: idx,
-            label: lvl.height ? `${lvl.height}p` : `${Math.round((lvl.bitrate || 0) / 1000)}k`,
+            label: lvl.height
+              ? lvl.height >= 1080
+                ? `${lvl.height}p Full HD`
+                : `${lvl.height}p`
+              : `${Math.round((lvl.bitrate || 0) / 1000)}k`,
           }))
           .sort((a, b) => parseInt(b.label, 10) - parseInt(a.label, 10));
         setLevels(parsedLevels);
@@ -185,7 +250,7 @@ export function VideoPlayer({
       });
     } else {
       hlsRef.current = null;
-      video.src = streamUrl;
+      video.src = activeStreamUrl;
       video.addEventListener(
         'loadedmetadata',
         () => {
@@ -206,7 +271,10 @@ export function VideoPlayer({
         'Không thể tải luồng video này (máy chủ nguồn đang chậm hoặc file không tương thích). Bấm "Thử lại" để kết nối lại.',
       );
     };
-    const onTimeUpdate = () => void saveProgress(video.currentTime, video.duration, false);
+    const onTimeUpdate = () => {
+      setShowSkipIntro(video.currentTime >= 4 && video.currentTime <= 120 && video.duration > 240);
+      void saveProgress(video.currentTime, video.duration, false);
+    };
     const onPause = () => void saveProgress(video.currentTime, video.duration, true);
     const onEndedHandler = () => {
       void saveProgress(video.duration, video.duration, true);
@@ -223,13 +291,16 @@ export function VideoPlayer({
         else video.pause();
       } else if (e.key === 'ArrowRight') {
         video.currentTime = Math.min(video.duration || 0, video.currentTime + 10);
+        flashOsd('+10 giây');
       } else if (e.key === 'ArrowLeft') {
         video.currentTime = Math.max(0, video.currentTime - 10);
+        flashOsd('-10 giây');
       } else if (e.key.toLowerCase() === 'f') {
         if (document.fullscreenElement) void document.exitFullscreen();
         else void video.requestFullscreen?.();
       } else if (e.key.toLowerCase() === 'm') {
         video.muted = !video.muted;
+        flashOsd(video.muted ? 'Đã tắt tiếng' : 'Đã bật tiếng');
       } else if (e.key.toLowerCase() === 'p') {
         if (document.pictureInPictureElement) {
           void document.exitPictureInPicture?.();
@@ -266,19 +337,31 @@ export function VideoPlayer({
       window.removeEventListener('keydown', onKeyDown);
       if (hls) hls.destroy();
       hlsRef.current = null;
-      // Release video decoder & media buffer RAM immediately on unmount
       video.pause();
       video.removeAttribute('src');
       video.load();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [movieId, localStorageKey, streamUrl, isAuthenticated, reloadNonce]);
+  }, [movieId, localStorageKey, activeStreamUrl, isAuthenticated, reloadNonce]);
 
   useEffect(() => {
     if (videoRef.current) {
       videoRef.current.playbackRate = playbackRate;
     }
   }, [playbackRate]);
+
+  // Sleep Timer
+  useEffect(() => {
+    if (sleepMinutes <= 0) return;
+    const timer = setTimeout(() => {
+      if (videoRef.current && !videoRef.current.paused) {
+        videoRef.current.pause();
+      }
+      setSleepMinutes(0);
+      flashOsd('Hết giờ hẹn ngủ — Đã tạm dừng phim');
+    }, sleepMinutes * 60_000);
+    return () => clearTimeout(timer);
+  }, [sleepMinutes]);
 
   useEffect(() => {
     return () => {
@@ -291,6 +374,71 @@ export function VideoPlayer({
     if (hlsRef.current) {
       hlsRef.current.currentLevel = levelIdx;
     }
+    const label = levelIdx === -1 ? 'Tự động (Ưu tiên HD)' : levels.find((l) => l.index === levelIdx)?.label;
+    if (label) flashOsd(`Chất lượng: ${label}`);
+  };
+
+  const handleArchiveSourceChange = (url: string) => {
+    if (videoRef.current && videoRef.current.currentTime > 2) {
+      switchSeekRef.current = videoRef.current.currentTime;
+    }
+    setActiveStreamUrl(url);
+    flashOsd('Đang chuyển độ phân giải...');
+  };
+
+  const seekBy = (delta: number) => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + delta));
+    flashOsd(delta > 0 ? `+${delta}s` : `${delta}s`);
+  };
+
+  const handleSkipIntro = () => {
+    seekBy(85);
+    setShowSkipIntro(false);
+  };
+
+  const handleAddBookmark = () => {
+    const v = videoRef.current;
+    if (!v || !Number.isFinite(v.currentTime)) return;
+    const sec = Math.floor(v.currentTime);
+    setBookmarks((prev) => {
+      if (prev.some((b) => Math.abs(b - sec) < 3)) return prev;
+      const next = [...prev, sec].sort((a, b) => a - b).slice(0, 12);
+      try {
+        window.localStorage.setItem(bookmarkStorageKey, JSON.stringify(next));
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+    flashOsd(`Đã đánh dấu ${formatDuration(sec)}`);
+  };
+
+  const handleRemoveBookmark = (sec: number) => {
+    setBookmarks((prev) => {
+      const next = prev.filter((b) => b !== sec);
+      try {
+        window.localStorage.setItem(bookmarkStorageKey, JSON.stringify(next));
+      } catch {
+        // Ignore
+      }
+      return next;
+    });
+  };
+
+  const handlePiP = async () => {
+    const v = videoRef.current;
+    if (!v) return;
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else {
+        await v.requestPictureInPicture();
+      }
+    } catch {
+      flashOsd('Trình duyệt chưa hỗ trợ PiP');
+    }
   };
 
   const handleSubtitleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -302,6 +450,7 @@ export function VideoPlayer({
     if (subtitleUrl) URL.revokeObjectURL(subtitleUrl);
     setSubtitleUrl(URL.createObjectURL(blob));
     setSubtitleName(file.name);
+    flashOsd(`Đã nạp phụ đề: ${file.name}`);
   };
 
   return (
@@ -326,7 +475,10 @@ export function VideoPlayer({
             controls
             playsInline
             preload="auto"
-            className="h-full w-full"
+            style={{ filter: PICTURE_FILTER_MAP[picturePreset] }}
+            className={`h-full w-full transition-all duration-300 ${
+              fillFrame ? 'object-cover' : 'object-contain'
+            }`}
           >
             {subtitleUrl && (
               <track
@@ -339,6 +491,25 @@ export function VideoPlayer({
             )}
           </video>
 
+          {/* OSD Toast on Video */}
+          {osdText && (
+            <div className="pointer-events-none absolute top-4 left-1/2 z-20 -translate-x-1/2 rounded-full border border-sky-300/35 bg-[#040a1a]/85 px-4 py-1.5 text-xs font-semibold text-sky-100 backdrop-blur-md">
+              {osdText}
+            </div>
+          )}
+
+          {/* Netflix-style Skip Intro Button */}
+          {showSkipIntro && !buffering && (
+            <button
+              type="button"
+              onClick={handleSkipIntro}
+              className="starlight-btn absolute right-5 bottom-16 z-20 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold shadow-xl"
+            >
+              <SkipForward className="h-3.5 w-3.5" />
+              Bỏ qua mở đầu
+            </button>
+          )}
+
           {buffering && !errorText && (
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#030816]/60 backdrop-blur-xs">
               <Loader2 className="h-9 w-9 animate-spin text-sky-300" />
@@ -347,25 +518,67 @@ export function VideoPlayer({
           )}
         </div>
 
-        {/* Advanced Player Toolbar */}
-        <div className="glass-panel flex flex-wrap items-center justify-between gap-2.5 rounded-xl px-4 py-2.5 text-xs text-slate-300">
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Quality Selector (HLS) */}
+        {/* Pro Cinema Control Toolbar */}
+        <div className="glass-panel flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs text-slate-300">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            {/* Quick -10s / +10s */}
+            <div className="inline-flex items-center overflow-hidden rounded-full border border-sky-200/15 bg-[#040a1a]/80">
+              <button
+                type="button"
+                onClick={() => seekBy(-10)}
+                title="Tua lùi 10 giây"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-sky-100 transition hover:bg-sky-300/15"
+              >
+                <Rewind className="h-3.5 w-3.5 text-sky-300" />
+                -10s
+              </button>
+              <span className="h-3.5 w-px bg-sky-200/15" />
+              <button
+                type="button"
+                onClick={() => seekBy(10)}
+                title="Tua tới 10 giây"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-sky-100 transition hover:bg-sky-300/15"
+              >
+                +10s
+                <FastForward className="h-3.5 w-3.5 text-sky-300" />
+              </button>
+            </div>
+
+            {/* HLS Quality Selector (Full HD 1080p Unlocked) */}
             {levels.length > 1 && (
               <label className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-sky-100">
                 <Settings2 className="h-3.5 w-3.5 text-sky-300" />
                 <select
-                  aria-label="Chọn độ phân giải video"
+                  aria-label="Chọn độ phân giải HLS"
                   value={currentLevel}
                   onChange={(e) => handleQualityChange(Number(e.target.value))}
                   className="bg-transparent text-xs outline-none"
                 >
                   <option value={-1} className="bg-[#040a1a]">
-                    Tự động (Auto)
+                    Auto (Ưu tiên Full HD)
                   </option>
                   {levels.map((lvl) => (
                     <option key={lvl.index} value={lvl.index} className="bg-[#040a1a]">
                       {lvl.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            {/* Archive Multi-Quality Selector */}
+            {levels.length <= 1 && qualitySources.length > 1 && (
+              <label className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-sky-100">
+                <Settings2 className="h-3.5 w-3.5 text-sky-300" />
+                <select
+                  aria-label="Chọn phiên bản chất lượng"
+                  value={activeStreamUrl}
+                  onChange={(e) => handleArchiveSourceChange(e.target.value)}
+                  className="bg-transparent text-xs outline-none"
+                >
+                  {qualitySources.map((src) => (
+                    <option key={src.url} value={src.url} className="bg-[#040a1a]">
+                      {src.label}
                     </option>
                   ))}
                 </select>
@@ -383,13 +596,80 @@ export function VideoPlayer({
               >
                 {SPEED_OPTIONS.map((sp) => (
                   <option key={sp} value={sp} className="bg-[#040a1a]">
-                    {sp === 1 ? '1x (Chuẩn)' : `${sp}x`}
+                    {sp === 1 ? '1x' : `${sp}x`}
                   </option>
                 ))}
               </select>
             </label>
 
-            {/* Subtitle Upload (.vtt / .srt) */}
+            {/* Picture Enhancer Preset */}
+            <label className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-sky-100">
+              <Sparkles className="h-3.5 w-3.5 text-sky-300" />
+              <select
+                aria-label="Chế độ màu hình ảnh"
+                value={picturePreset}
+                onChange={(e) => setPicturePreset(e.target.value as PicturePreset)}
+                className="bg-transparent text-xs outline-none"
+              >
+                <option value="standard" className="bg-[#040a1a]">
+                  Màu chuẩn
+                </option>
+                <option value="vivid" className="bg-[#040a1a]">
+                  Sắc nét HD Vivid
+                </option>
+                <option value="night" className="bg-[#040a1a]">
+                  Dịu mắt ban đêm
+                </option>
+              </select>
+            </label>
+
+            {/* Sleep Timer */}
+            <label className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-sky-100">
+              <Moon className="h-3.5 w-3.5 text-sky-300" />
+              <select
+                aria-label="Hẹn giờ tắt"
+                value={sleepMinutes}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setSleepMinutes(val);
+                  flashOsd(val > 0 ? `Hẹn tắt sau ${val} phút` : 'Đã hủy hẹn giờ tắt');
+                }}
+                className="bg-transparent text-xs outline-none"
+              >
+                <option value={0} className="bg-[#040a1a]">
+                  Hẹn tắt: Tắt
+                </option>
+                <option value={15} className="bg-[#040a1a]">
+                  15 phút
+                </option>
+                <option value={30} className="bg-[#040a1a]">
+                  30 phút
+                </option>
+                <option value={60} className="bg-[#040a1a]">
+                  60 phút
+                </option>
+              </select>
+            </label>
+
+            {/* Aspect Fill / Fit */}
+            <button
+              type="button"
+              onClick={() => {
+                setFillFrame((v) => !v);
+                flashOsd(!fillFrame ? 'Tỉ lệ: Lấp đầy khung' : 'Tỉ lệ: Vừa khung gốc');
+              }}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 transition ${
+                fillFrame
+                  ? 'border-sky-300/45 bg-sky-300/15 text-sky-200'
+                  : 'border-sky-200/15 bg-[#040a1a]/80 text-slate-300 hover:border-sky-300/40'
+              }`}
+              title="Đổi tỉ lệ khung hình (Vừa khung / Lấp đầy)"
+            >
+              <Expand className="h-3.5 w-3.5" />
+              {fillFrame ? 'Lấp đầy' : 'Vừa khung'}
+            </button>
+
+            {/* Subtitle Upload */}
             <input
               ref={subtitleInputRef}
               type="file"
@@ -400,46 +680,89 @@ export function VideoPlayer({
             <button
               type="button"
               onClick={() => subtitleInputRef.current?.click()}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition ${
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 transition ${
                 subtitleName
                   ? 'border-sky-300/45 bg-sky-300/15 text-sky-200'
-                  : 'border-sky-200/15 bg-[#040a1a]/80 text-slate-300 hover:border-sky-300/40 hover:text-sky-100'
+                  : 'border-sky-200/15 bg-[#040a1a]/80 text-slate-300 hover:border-sky-300/40'
               }`}
             >
               <Subtitles className="h-3.5 w-3.5" />
-              <span className="max-w-[120px] truncate">
-                {subtitleName ? subtitleName : 'Phụ đề (.vtt/.srt)'}
-              </span>
+              <span className="max-w-[90px] truncate">{subtitleName || 'Phụ đề'}</span>
+            </button>
+
+            {/* Bookmark Timestamp */}
+            <button
+              type="button"
+              onClick={handleAddBookmark}
+              title="Đánh dấu khoảnh khắc hiện tại"
+              className="inline-flex items-center gap-1 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-slate-300 transition hover:border-sky-300/40 hover:text-sky-100"
+            >
+              <BookmarkPlus className="h-3.5 w-3.5 text-sky-300" />
+              Đánh dấu
+            </button>
+
+            {/* Picture-in-Picture */}
+            <button
+              type="button"
+              onClick={handlePiP}
+              title="Thu nhỏ góc màn hình (PiP)"
+              className="inline-flex items-center gap-1 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-slate-300 transition hover:border-sky-300/40 hover:text-sky-100"
+            >
+              <PictureInPicture2 className="h-3.5 w-3.5" />
+              PiP
             </button>
 
             {/* Theater Mode */}
             <button
               type="button"
               onClick={() => setTheaterMode((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition ${
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 transition ${
                 theaterMode
                   ? 'border-sky-300/50 bg-sky-300/20 text-sky-100'
-                  : 'border-sky-200/15 bg-[#040a1a]/80 text-slate-300 hover:border-sky-300/40 hover:text-sky-100'
+                  : 'border-sky-200/15 bg-[#040a1a]/80 text-slate-300 hover:border-sky-300/40'
               }`}
             >
-              {theaterMode ? (
-                <>
-                  <Minimize2 className="h-3.5 w-3.5" />
-                  Bật đèn
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="h-3.5 w-3.5" />
-                  Tắt đèn (Rạp chiếu)
-                </>
-              )}
+              {theaterMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+              {theaterMode ? 'Bật đèn' : 'Tắt đèn'}
             </button>
           </div>
 
           <span className="rounded-full border border-sky-200/15 bg-sky-300/10 px-2.5 py-0.5 font-mono text-[11px] text-sky-200">
-            {sourceLabel || (streamUrl.includes('.m3u8') ? 'HLS' : 'MP4')}
+            {sourceLabel || (activeStreamUrl.includes('.m3u8') ? 'HLS HD' : 'MP4')}
           </span>
         </div>
+
+        {/* Saved Scene Bookmarks */}
+        {bookmarks.length > 0 && (
+          <div className="glass-panel flex flex-wrap items-center gap-2 rounded-xl px-4 py-2 text-xs">
+            <span className="font-semibold text-sky-200">Khoảnh khắc đã đánh dấu:</span>
+            {bookmarks.map((sec) => (
+              <span
+                key={sec}
+                className="inline-flex items-center gap-1 rounded-full border border-sky-300/25 bg-sky-300/10 px-2.5 py-0.5 text-sky-100"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (videoRef.current) videoRef.current.currentTime = sec;
+                    flashOsd(`Nhảy tới ${formatDuration(sec)}`);
+                  }}
+                  className="hover:underline"
+                >
+                  {formatDuration(sec)}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveBookmark(sec)}
+                  aria-label={`Xóa mốc ${formatDuration(sec)}`}
+                  className="text-slate-400 hover:text-rose-300"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
 
         {errorText && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-400/35 bg-rose-950/40 px-4 py-3 text-sm text-rose-200">
@@ -480,7 +803,7 @@ export function VideoPlayer({
 
           <span className="hidden items-center gap-1 text-[11px] text-slate-400 sm:inline-flex">
             <Keyboard className="h-3.5 w-3.5 text-sky-300/80" />
-            Space • ←/→ ±10s • M Tắt tiếng • T Rạp chiếu • F Toàn màn hình
+            Space • ←/→ ±10s • M Tắt tiếng • P PiP • T Tắt đèn • F Toàn màn hình
           </span>
         </div>
       </div>

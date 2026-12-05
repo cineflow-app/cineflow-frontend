@@ -146,6 +146,7 @@ export default function WatchArchivePage() {
       <VideoPlayer
         localStorageKey={`cineflow:archive-progress:${movie.identifier}`}
         streamUrl={movie.streamUrl}
+        qualitySources={movie.qualities}
         posterUrl={movie.posterUrl}
         isAuthenticated={Boolean(user)}
         sourceLabel="ARCHIVE MP4"

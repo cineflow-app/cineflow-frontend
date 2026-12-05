@@ -107,6 +107,12 @@ export interface ArchiveHomeRow {
   movies: ArchiveMovieItem[];
 }
 
+export interface ArchiveQualitySource {
+  label: string;
+  url: string;
+  sizeMb: number;
+}
+
 export interface ArchiveStreamDetail {
   identifier: string;
   title: string;
@@ -116,6 +122,7 @@ export interface ArchiveStreamDetail {
   posterUrl: string;
   backdropUrl: string;
   streamUrl: string;
+  qualities?: ArchiveQualitySource[];
   subjects: string[];
   sourceUrl: string;
 }
