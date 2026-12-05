@@ -157,6 +157,20 @@ body {
   animation: shimmer 1.6s ease-in-out infinite;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.rank-stroke {
+  -webkit-text-stroke: 2px rgba(125, 211, 252, 0.75);
+  color: rgba(3, 10, 24, 0.85);
+  text-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-twinkle,

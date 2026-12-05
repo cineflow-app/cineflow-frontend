@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   Bookmark,
   Clock,
+  Compass,
   LogOut,
   Menu,
   Shield,
@@ -57,6 +58,10 @@ export function Navbar() {
           <nav className="hidden items-center gap-1.5 md:flex">
             <Link href="/" className={navLinkClass('/')}>
               Trang chủ
+            </Link>
+            <Link href="/explore" className={navLinkClass('/explore')}>
+              <Compass className="h-4 w-4" />
+              Khám phá
             </Link>
             {user && (
               <>
@@ -132,6 +137,14 @@ export function Navbar() {
           <div className="flex flex-col gap-2">
             <Link href="/" onClick={() => setMobileOpen(false)} className={navLinkClass('/')}>
               Trang chủ
+            </Link>
+            <Link
+              href="/explore"
+              onClick={() => setMobileOpen(false)}
+              className={navLinkClass('/explore')}
+            >
+              <Compass className="h-4 w-4" />
+              Khám phá
             </Link>
             {user && (
               <>

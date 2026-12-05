@@ -51,3 +51,55 @@ export interface WatchlistItem {
   createdAt: string;
   movie: Movie;
 }
+
+export interface ArchiveMovieItem {
+  identifier: string;
+  title: string;
+  description: string;
+  releaseYear: number;
+  posterUrl: string;
+  backdropUrl: string;
+  downloads: number;
+  subjects: string[];
+  runtimeText: string | null;
+}
+
+export interface ArchiveStreamDetail {
+  identifier: string;
+  title: string;
+  description: string;
+  releaseYear: number;
+  durationSeconds: number;
+  posterUrl: string;
+  backdropUrl: string;
+  streamUrl: string;
+  subjects: string[];
+  sourceUrl: string;
+}
+
+export interface TmdbMovieSummary {
+  id: number;
+  title: string;
+  originalTitle: string;
+  overview: string;
+  releaseYear: number | null;
+  posterUrl: string;
+  backdropUrl: string;
+  rating: number;
+  voteCount: number;
+  genreIds: number[];
+}
+
+export interface TmdbMovieDetail extends TmdbMovieSummary {
+  runtimeSeconds: number;
+  genres: { id: number; name: string }[];
+  trailerKey: string | null;
+  trailerUrl: string | null;
+  cast: { id: number; name: string; character: string; profileUrl: string | null }[];
+  similar: TmdbMovieSummary[];
+}
+
+export type PreviewTarget =
+  | { kind: 'local'; movie: Movie }
+  | { kind: 'archive'; movie: ArchiveMovieItem }
+  | { kind: 'tmdb'; movie: TmdbMovieSummary };

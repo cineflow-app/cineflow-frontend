@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Play, Star } from 'lucide-react';
+import { Info, Play, Star } from 'lucide-react';
 import { formatDuration } from '@/lib/api';
 import { SmartImage } from '@/components/ui/SmartImage';
 import type { Movie } from '@/types';
@@ -9,6 +9,8 @@ interface MovieCardProps {
   progressSeconds?: number;
   durationSeconds?: number;
   directWatch?: boolean;
+  rank?: number;
+  onPreview?: (movie: Movie) => void;
 }
 
 export function MovieCard({
@@ -16,6 +18,8 @@ export function MovieCard({
   progressSeconds,
   durationSeconds,
   directWatch = false,
+  rank,
+  onPreview,
 }: MovieCardProps) {
   const total = durationSeconds || movie.durationSeconds || 1;
   const pct =
@@ -36,6 +40,12 @@ export function MovieCard({
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#040a1a] via-[#040a1a]/15 to-transparent opacity-80" />
 
+        {typeof rank === 'number' && (
+          <div className="rank-stroke pointer-events-none absolute bottom-1 left-2.5 text-5xl leading-none font-black select-none">
+            {rank}
+          </div>
+        )}
+
         <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full border border-sky-200/20 bg-[#040a1a]/80 px-2.5 py-0.5 text-xs font-semibold text-sky-200 backdrop-blur-md">
           <Star className="h-3 w-3 fill-sky-300 text-sky-300" />
           {movie.rating.toFixed(1)}
@@ -51,14 +61,30 @@ export function MovieCard({
         )}
       </Link>
 
-      {/* Quick Watch button on hover */}
-      <Link
-        href={`/watch/${movie.slug}`}
-        aria-label={`Xem ngay ${movie.title}`}
-        className="starlight-btn absolute top-[34%] left-1/2 z-10 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full opacity-0 transition duration-300 group-hover:scale-105 group-hover:opacity-100"
-      >
-        <Play className="ml-0.5 h-5 w-5 fill-[#030a18] text-[#030a18]" />
-      </Link>
+      {/* Quick actions on hover */}
+      <div className="pointer-events-none absolute top-[34%] left-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 opacity-0 transition duration-300 group-hover:pointer-events-auto group-hover:opacity-100">
+        <Link
+          href={`/watch/${movie.slug}`}
+          aria-label={`Xem ngay ${movie.title}`}
+          className="starlight-btn flex h-11 w-11 items-center justify-center rounded-full transition hover:scale-105"
+        >
+          <Play className="ml-0.5 h-5 w-5 fill-[#030a18] text-[#030a18]" />
+        </Link>
+        {onPreview && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onPreview(movie);
+            }}
+            aria-label={`Xem nhanh ${movie.title}`}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-200/30 bg-[#040a1a]/85 text-sky-100 backdrop-blur-md transition hover:scale-105 hover:border-sky-300/60 hover:bg-sky-950/90"
+          >
+            <Info className="h-4 w-4" />
+          </button>
+        )}
+      </div>
 
       <Link href={href} className="flex flex-1 flex-col gap-1.5 p-3.5">
         <h3 className="line-clamp-1 text-sm font-semibold text-slate-100 transition group-hover:text-sky-200">

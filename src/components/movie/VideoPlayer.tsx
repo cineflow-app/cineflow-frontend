@@ -6,11 +6,12 @@ import { CheckCircle2, Keyboard, Loader2, RefreshCw } from 'lucide-react';
 import { apiFetch, formatDuration } from '@/lib/api';
 
 interface VideoPlayerProps {
-  movieId: string;
+  movieId?: string;
   streamUrl: string;
   posterUrl: string;
   initialProgressSeconds?: number;
   isAuthenticated: boolean;
+  sourceLabel?: string;
 }
 
 export function VideoPlayer({
@@ -19,6 +20,7 @@ export function VideoPlayer({
   posterUrl,
   initialProgressSeconds = 0,
   isAuthenticated,
+  sourceLabel,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastSavedRef = useRef<number>(initialProgressSeconds);
@@ -27,8 +29,10 @@ export function VideoPlayer({
   const [errorText, setErrorText] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
+  const canSaveHistory = Boolean(isAuthenticated && movieId);
+
   const saveProgress = async (currentTime: number, duration: number, force = false) => {
-    if (!isAuthenticated || !Number.isFinite(duration) || duration <= 0) return;
+    if (!canSaveHistory || !movieId || !Number.isFinite(duration) || duration <= 0) return;
     const rounded = Math.floor(currentTime);
     if (!force && Math.abs(rounded - lastSavedRef.current) < 8) return;
 
@@ -124,6 +128,14 @@ export function VideoPlayer({
       } else if (e.key.toLowerCase() === 'f') {
         if (document.fullscreenElement) void document.exitFullscreen();
         else void video.requestFullscreen?.();
+      } else if (e.key.toLowerCase() === 'm') {
+        video.muted = !video.muted;
+      } else if (e.key.toLowerCase() === 'p') {
+        if (document.pictureInPictureElement) {
+          void document.exitPictureInPicture?.();
+        } else {
+          void video.requestPictureInPicture?.();
+        }
       }
     };
 
@@ -186,7 +198,7 @@ export function VideoPlayer({
       )}
 
       <div className="glass-panel flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-xs text-slate-300">
-        {isAuthenticated ? (
+        {canSaveHistory ? (
           <div className="flex items-center gap-1.5">
             {statusText ? (
               <>
@@ -200,6 +212,8 @@ export function VideoPlayer({
               </>
             )}
           </div>
+        ) : !movieId ? (
+          <span>Đang phát trực tiếp phim miễn phí từ kho mở Internet Archive.</span>
         ) : (
           <span>Đăng nhập để tự động lưu lịch sử và xem tiếp đúng vị trí đang dở.</span>
         )}
@@ -207,10 +221,10 @@ export function VideoPlayer({
         <div className="flex items-center gap-3 text-[11px] text-slate-400">
           <span className="hidden items-center gap-1 sm:inline-flex">
             <Keyboard className="h-3.5 w-3.5 text-sky-300/80" />
-            Space: Phát/Dừng • ←/→: ±10s • F: Toàn màn hình
+            Space: Phát/Dừng • ←/→: ±10s • M: Tắt tiếng • F: Toàn màn hình
           </span>
           <span className="rounded-full border border-sky-200/15 bg-sky-300/10 px-2 py-0.5 font-mono text-sky-200">
-            {streamUrl.includes('.m3u8') ? 'HLS' : 'MP4'}
+            {sourceLabel || (streamUrl.includes('.m3u8') ? 'HLS' : 'MP4')}
           </span>
         </div>
       </div>

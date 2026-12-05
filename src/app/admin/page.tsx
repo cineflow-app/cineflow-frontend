@@ -1,16 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Plus, Shield, Trash2 } from 'lucide-react';
+import { Download, Loader2, Plus, Search, Shield, Trash2 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
-import type { Movie } from '@/types';
+import type { ArchiveMovieItem, Movie } from '@/types';
 
 export default function AdminPage() {
   const { user, loading: authLoading } = useAuth();
   const [movies, setMovies] = useState<Movie[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Quick Archive Import state
+  const [archiveQuery, setArchiveQuery] = useState('');
+  const [archiveResults, setArchiveResults] = useState<ArchiveMovieItem[]>([]);
+  const [archiveSearching, setArchiveSearching] = useState(false);
+  const [importingId, setImportingId] = useState<string | null>(null);
+
   const [form, setForm] = useState({
     title: '',
     slug: '',
@@ -25,7 +32,7 @@ export default function AdminPage() {
   });
 
   const loadMovies = async () => {
-    const d = await apiFetch<{ movies: Movie[] }>('/api/movies?limit=50');
+    const d = await apiFetch<{ movies: Movie[] }>('/api/movies?limit=100');
     setMovies(d.movies);
   };
 
@@ -34,6 +41,42 @@ export default function AdminPage() {
       void loadMovies();
     }
   }, [user]);
+
+  const handleArchiveSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setArchiveSearching(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams({ category: 'all', limit: '8' });
+      if (archiveQuery.trim()) params.set('q', archiveQuery.trim());
+      const d = await apiFetch<{ movies: ArchiveMovieItem[] }>(
+        `/api/catalog/archive?${params.toString()}`,
+      );
+      setArchiveResults(d.movies);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Không thể tìm phim trên Internet Archive.');
+    } finally {
+      setArchiveSearching(false);
+    }
+  };
+
+  const handleImportArchive = async (identifier: string) => {
+    setImportingId(identifier);
+    setMessage(null);
+    setError(null);
+    try {
+      const res = await apiFetch<{ movie: Movie }>('/api/catalog/archive/import', {
+        method: 'POST',
+        body: JSON.stringify({ identifier, featured: false }),
+      });
+      setMessage(`Đã nhập phim "${res.movie.title}" vào kho CineFlow!`);
+      await loadMovies();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Không thể nhập phim từ Internet Archive.');
+    } finally {
+      setImportingId(null);
+    }
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,18 +133,84 @@ export default function AdminPage() {
         Quản trị Kho phim
       </h1>
 
+      {message && (
+        <div className="rounded-xl border border-sky-300/30 bg-sky-950/60 px-4 py-2.5 text-sm text-sky-200">
+          {message}
+        </div>
+      )}
+      {error && (
+        <div className="rounded-xl border border-rose-400/35 bg-rose-950/60 px-4 py-2.5 text-sm text-rose-200">
+          {error}
+        </div>
+      )}
+
+      {/* 1-Click Import from Internet Archive */}
+      <div className="glass-panel space-y-4 rounded-2xl p-6">
+        <div>
+          <h2 className="text-lg font-semibold text-white">
+            Nhập nhanh phim Full từ Internet Archive (1 chạm)
+          </h2>
+          <p className="text-xs text-slate-400">
+            Tìm phim Public Domain miễn phí và lưu thẳng vào PostgreSQL của CineFlow (hỗ trợ lưu lịch sử xem & yêu thích).
+          </p>
+        </div>
+
+        <form onSubmit={handleArchiveSearch} className="flex flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sky-300/75" />
+            <input
+              type="text"
+              value={archiveQuery}
+              onChange={(e) => setArchiveQuery(e.target.value)}
+              placeholder="Nhập từ khóa phim (vd: Chaplin, Horror, Space, Nosferatu...) hoặc để trống xem nổi bật"
+              className={`w-full pl-10 ${inputClass}`}
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={archiveSearching}
+            className="starlight-btn inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold disabled:opacity-60"
+          >
+            {archiveSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+            Tìm phim
+          </button>
+        </form>
+
+        {archiveResults.length > 0 && (
+          <div className="grid gap-3 pt-2 sm:grid-cols-2">
+            {archiveResults.map((item) => (
+              <div
+                key={item.identifier}
+                className="flex items-center justify-between gap-3 rounded-xl border border-sky-200/12 bg-[#040a1a]/75 p-3"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-white">{item.title}</p>
+                  <p className="text-xs text-slate-400">
+                    {item.releaseYear} • {item.downloads.toLocaleString('vi-VN')} lượt xem
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={importingId === item.identifier}
+                  onClick={() => handleImportArchive(item.identifier)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-sky-300/30 bg-sky-300/12 px-3.5 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-300/20 disabled:opacity-50"
+                >
+                  {importingId === item.identifier ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  Nhập vào kho
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Manual Create Form */}
       <form onSubmit={handleCreate} className="glass-panel grid gap-4 rounded-2xl p-6 md:grid-cols-2">
-        <h2 className="md:col-span-2 text-lg font-semibold text-white">Thêm phim mới</h2>
-        {message && (
-          <div className="md:col-span-2 rounded-xl border border-sky-300/30 bg-sky-950/60 px-4 py-2.5 text-sm text-sky-200">
-            {message}
-          </div>
-        )}
-        {error && (
-          <div className="md:col-span-2 rounded-xl border border-rose-400/35 bg-rose-950/60 px-4 py-2.5 text-sm text-rose-200">
-            {error}
-          </div>
-        )}
+        <h2 className="md:col-span-2 text-lg font-semibold text-white">Thêm phim thủ công</h2>
 
         <input
           required

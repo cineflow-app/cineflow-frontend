@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { ApiError, apiFetch, formatDuration } from '@/lib/api';
+import { ApiError, apiFetch, extractYoutubeEmbedUrl, formatDuration } from '@/lib/api';
 
 describe('formatDuration', () => {
   it('formats seconds under 1 hour as m:ss', () => {
@@ -78,5 +78,21 @@ describe('apiFetch', () => {
       status: 404,
       message: 'Không tìm thấy phim.',
     });
+  });
+});
+
+describe('extractYoutubeEmbedUrl', () => {
+  it('extracts nocookie embed URL from youtube.com and youtu.be links', () => {
+    expect(extractYoutubeEmbedUrl('https://www.youtube.com/watch?v=R6MlUcmOul8')).toContain(
+      'youtube-nocookie.com/embed/R6MlUcmOul8',
+    );
+    expect(extractYoutubeEmbedUrl('https://youtu.be/YE7VzlLtp-4')).toContain(
+      'youtube-nocookie.com/embed/YE7VzlLtp-4',
+    );
+  });
+
+  it('returns null for invalid or non-youtube URLs', () => {
+    expect(extractYoutubeEmbedUrl(null)).toBeNull();
+    expect(extractYoutubeEmbedUrl('https://example.com/video.mp4')).toBeNull();
   });
 });

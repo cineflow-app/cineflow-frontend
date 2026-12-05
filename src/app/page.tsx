@@ -1,24 +1,61 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Clock, Play, Search, Sparkles } from 'lucide-react';
+import {
+  Clock,
+  Compass,
+  Film,
+  Flame,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  TrendingUp,
+} from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { getCached, setCached } from '@/lib/cache';
 import { useAuth } from '@/hooks/useAuth';
 import { MovieCard } from '@/components/movie/MovieCard';
-import { SmartImage } from '@/components/ui/SmartImage';
+import { HeroBillboard } from '@/components/movie/HeroBillboard';
+import { MovieRow } from '@/components/movie/MovieRow';
+import { QuickPreviewModal } from '@/components/movie/QuickPreviewModal';
+import { ArchiveMovieCard, TmdbMovieCard } from '@/components/movie/ExternalMovieCards';
 import { HeroSkeleton, MovieGridSkeleton } from '@/components/ui/Skeletons';
-import type { Genre, Movie, WatchHistoryItem } from '@/types';
+import type {
+  ArchiveMovieItem,
+  Genre,
+  Movie,
+  PreviewTarget,
+  TmdbMovieSummary,
+  WatchHistoryItem,
+} from '@/types';
+
+type SortOption = 'featured' | 'rating' | 'newest' | 'oldest' | 'title';
 
 export default function HomePage() {
   const { user } = useAuth();
-  const [movies, setMovies] = useState<Movie[]>(() => getCached<Movie[]>('movies:all') || []);
+  const [movies, setMovies] = useState<Movie[]>(() => getCached<Movie[]>('movies:home') || []);
   const [genres, setGenres] = useState<Genre[]>(() => getCached<Genre[]>('genres:all') || []);
   const [history, setHistory] = useState<WatchHistoryItem[]>([]);
+  const [archiveMovies, setArchiveMovies] = useState<ArchiveMovieItem[]>(
+    () => getCached<ArchiveMovieItem[]>('archive:home') || [],
+  );
+  const [tmdbMovies, setTmdbMovies] = useState<TmdbMovieSummary[]>(
+    () => getCached<TmdbMovieSummary[]>('tmdb:home') || [],
+  );
+  const [tmdbConfigured, setTmdbConfigured] = useState<boolean>(false);
+
   const [search, setSearch] = useState('');
   const [selectedGenre, setSelectedGenre] = useState('');
-  const [loading, setLoading] = useState(() => !getCached<Movie[]>('movies:all'));
+  const [sort, setSort] = useState<SortOption>('featured');
+  const [minRating, setMinRating] = useState('');
+  const [loading, setLoading] = useState(() => !getCached<Movie[]>('movies:home'));
+  const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
+
+  const isFiltering = Boolean(
+    search.trim() || selectedGenre || sort !== 'featured' || minRating,
+  );
 
   useEffect(() => {
     const cachedGenres = getCached<Genre[]>('genres:all');
@@ -37,17 +74,52 @@ export default function HomePage() {
       return;
     }
     void apiFetch<{ history: WatchHistoryItem[] }>('/api/history')
-      .then((d) => setHistory(d.history.slice(0, 5)))
+      .then((d) => setHistory(d.history.slice(0, 10)))
       .catch(() => setHistory([]));
   }, [user]);
 
+  // Load Internet Archive free full movies row
+  useEffect(() => {
+    if (getCached<ArchiveMovieItem[]>('archive:home')) return;
+    void apiFetch<{ movies: ArchiveMovieItem[] }>('/api/catalog/archive?category=all&limit=14')
+      .then((d) => {
+        setArchiveMovies(d.movies);
+        setCached('archive:home', d.movies, 300_000);
+      })
+      .catch(() => {});
+  }, []);
+
+  // Load TMDB trending row if configured
+  useEffect(() => {
+    const cached = getCached<TmdbMovieSummary[]>('tmdb:home');
+    if (cached && cached.length > 0) {
+      setTmdbConfigured(true);
+      return;
+    }
+    void apiFetch<{ configured: boolean; movies: TmdbMovieSummary[] }>(
+      '/api/catalog/tmdb/discover?category=trending',
+    )
+      .then((d) => {
+        setTmdbConfigured(d.configured);
+        if (d.configured) {
+          setTmdbMovies(d.movies.slice(0, 14));
+          setCached('tmdb:home', d.movies.slice(0, 14), 300_000);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Load CineFlow PostgreSQL catalog with advanced filters
   useEffect(() => {
     const controller = new AbortController();
     const params = new URLSearchParams();
+    params.set('limit', '60');
     if (search.trim()) params.set('q', search.trim());
     if (selectedGenre) params.set('genre', selectedGenre);
+    if (sort !== 'featured') params.set('sort', sort);
+    if (minRating) params.set('minRating', minRating);
 
-    const cacheKey = `movies:${params.toString() || 'all'}`;
+    const cacheKey = isFiltering ? `movies:${params.toString()}` : 'movies:home';
     const cached = getCached<Movie[]>(cacheKey);
     if (cached) {
       setMovies(cached);
@@ -68,7 +140,6 @@ export default function HomePage() {
         .finally(() => setLoading(false));
     };
 
-    // Không debounce khi load lần đầu hoặc bấm chọn thể loại — chỉ debounce khi đang gõ tìm kiếm
     if (search.trim()) {
       const timer = setTimeout(fetchMovies, 180);
       return () => {
@@ -79,124 +150,122 @@ export default function HomePage() {
 
     fetchMovies();
     return () => controller.abort();
-  }, [search, selectedGenre]);
+  }, [search, selectedGenre, sort, minRating, isFiltering]);
 
-  const heroMovie = movies.find((m) => m.featured) || movies[0];
+  const featuredMovies = useMemo(() => {
+    const list = movies.filter((m) => m.featured);
+    return list.length > 0 ? list : movies.slice(0, 4);
+  }, [movies]);
+
+  const topRatedMovies = useMemo(
+    () => [...movies].sort((a, b) => b.rating - a.rating).slice(0, 10),
+    [movies],
+  );
+
+  const genreRows = useMemo(() => {
+    return genres
+      .map((g) => ({
+        genre: g,
+        items: movies.filter((m) => m.genres.some((mg) => mg.slug === g.slug)),
+      }))
+      .filter((row) => row.items.length > 0);
+  }, [genres, movies]);
+
+  const resetFilters = () => {
+    setSearch('');
+    setSelectedGenre('');
+    setSort('featured');
+    setMinRating('');
+  };
 
   return (
-    <div className="space-y-12">
-      {/* Hero Banner */}
-      {!search && !selectedGenre && (
-        loading && !heroMovie ? (
+    <div className="space-y-10">
+      {/* Hero Billboard */}
+      {!isFiltering &&
+        (loading && featuredMovies.length === 0 ? (
           <HeroSkeleton />
-        ) : heroMovie ? (
-          <section className="glass-panel relative overflow-hidden rounded-3xl shadow-[0_20px_70px_rgba(3,10,28,0.85)]">
-            <div className="absolute inset-0">
-              <SmartImage
-                src={heroMovie.backdropUrl}
-                alt={heroMovie.title}
-                fallbackSrc="/images/fallback-backdrop.svg"
-                priority
-                className="opacity-55"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#030816] via-[#050e24]/82 to-sky-950/15" />
-            </div>
+        ) : (
+          <HeroBillboard
+            movies={featuredMovies}
+            onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
+          />
+        ))}
 
-            <div className="relative z-10 flex max-w-2xl flex-col gap-4 p-8 sm:p-12 lg:p-16">
-              <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-sky-300/25 bg-sky-300/12 px-3.5 py-1 text-xs font-semibold text-sky-200 backdrop-blur-md">
-                <Sparkles className="h-3.5 w-3.5 text-sky-300" />
-                Đêm chiếu nổi bật
-              </span>
-              <h1 className="starlight-text text-3xl font-extrabold tracking-tight drop-shadow-[0_2px_20px_rgba(125,211,252,0.2)] sm:text-5xl">
-                {heroMovie.title}
-              </h1>
-              <p className="line-clamp-3 text-sm leading-relaxed text-slate-300 sm:text-base">
-                {heroMovie.description}
-              </p>
-              <div className="mt-2 flex flex-wrap gap-3">
-                <Link
-                  href={`/watch/${heroMovie.slug}`}
-                  className="starlight-btn inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold transition"
-                >
-                  <Play className="h-4 w-4 fill-[#030a18]" />
-                  Xem ngay
-                </Link>
-                <Link
-                  href={`/movies/${heroMovie.slug}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-sky-200/20 bg-slate-900/60 px-6 py-3 text-sm font-semibold text-sky-100 backdrop-blur-md transition hover:border-sky-300/40 hover:bg-sky-950/50"
-                >
-                  Chi tiết phim
-                </Link>
-              </div>
-            </div>
-          </section>
-        ) : null
-      )}
-
-      {/* Continue Watching */}
-      {user && history.length > 0 && !search && !selectedGenre && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-xl font-bold text-white">
-              <Clock className="h-5 w-5 text-sky-300" />
-              Tiếp tục xem
-            </h2>
-            <Link href="/history" className="text-sm text-sky-300 hover:text-sky-200">
-              Xem tất cả →
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {history.map((item) => (
-              <MovieCard
-                key={item.id}
-                movie={item.movie}
-                progressSeconds={item.progressSeconds}
-                durationSeconds={item.durationSeconds}
-                directWatch
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Search & Genre Filter */}
-      <section className="space-y-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h2 className="text-xl font-bold text-white">Kho phim</h2>
-            <p className="text-xs text-slate-400">
-              Thưởng thức điện ảnh trong không gian trời đêm dịu mắt
-            </p>
-          </div>
-
-          <div className="relative w-full md:w-80">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sky-300/70" />
+      {/* Netflix-style Search & Advanced Filter Toolbar */}
+      <section className="glass-panel space-y-4 rounded-2xl p-4 sm:p-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sky-300/75" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm tên phim..."
-              className="w-full rounded-full border border-sky-200/15 bg-[#071229]/75 py-2.5 pr-4 pl-10 text-sm text-white placeholder-slate-400 backdrop-blur-md outline-none transition focus:border-sky-300/60 focus:shadow-[0_0_20px_rgba(125,211,252,0.18)]"
+              placeholder="Tìm tên phim trong kho CineFlow..."
+              className="w-full rounded-full border border-sky-200/15 bg-[#050d21]/80 py-2.5 pr-4 pl-10 text-sm text-white placeholder-slate-400 outline-none transition focus:border-sky-300/60 focus:shadow-[0_0_20px_rgba(125,211,252,0.18)]"
             />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 text-xs text-slate-400">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-sky-300" />
+              <span className="hidden sm:inline">Lọc:</span>
+            </div>
+            <select
+              aria-label="Sắp xếp phim"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SortOption)}
+              className="rounded-full border border-sky-200/15 bg-[#050d21]/85 px-3.5 py-2 text-xs text-sky-100 outline-none focus:border-sky-300/60"
+            >
+              <option value="featured">Nổi bật nhất</option>
+              <option value="rating">Điểm đánh giá cao</option>
+              <option value="newest">Mới phát hành</option>
+              <option value="oldest">Kinh điển lâu năm</option>
+              <option value="title">Tên A → Z</option>
+            </select>
+
+            <select
+              aria-label="Điểm đánh giá tối thiểu"
+              value={minRating}
+              onChange={(e) => setMinRating(e.target.value)}
+              className="rounded-full border border-sky-200/15 bg-[#050d21]/85 px-3.5 py-2 text-xs text-sky-100 outline-none focus:border-sky-300/60"
+            >
+              <option value="">Mọi điểm số</option>
+              <option value="7">Từ 7.0★ trở lên</option>
+              <option value="8">Từ 8.0★ trở lên</option>
+              <option value="8.5">Từ 8.5★ trở lên</option>
+            </select>
+
+            {isFiltering && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center gap-1 rounded-full border border-sky-200/20 bg-sky-950/60 px-3 py-2 text-xs font-medium text-sky-200 transition hover:border-sky-300/45"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Đặt lại
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
           <button
+            type="button"
             onClick={() => setSelectedGenre('')}
-            className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
+            className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-medium transition ${
               selectedGenre === ''
                 ? 'starlight-btn font-semibold'
                 : 'border border-sky-200/15 bg-[#071229]/60 text-slate-300 hover:border-sky-300/35 hover:text-sky-100'
             }`}
           >
-            Tất cả
+            Tất cả thể loại
           </button>
           {genres.map((g) => (
             <button
               key={g.id}
+              type="button"
               onClick={() => setSelectedGenre(g.slug)}
-              className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
+              className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-medium transition ${
                 selectedGenre === g.slug
                   ? 'starlight-btn font-semibold'
                   : 'border border-sky-200/15 bg-[#071229]/60 text-slate-300 hover:border-sky-300/35 hover:text-sky-100'
@@ -206,21 +275,166 @@ export default function HomePage() {
             </button>
           ))}
         </div>
-
-        {loading && movies.length === 0 ? (
-          <MovieGridSkeleton count={4} />
-        ) : movies.length === 0 ? (
-          <div className="glass-panel rounded-2xl py-16 text-center text-slate-400">
-            Không tìm thấy bộ phim nào phù hợp.
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {movies.map((m) => (
-              <MovieCard key={m.id} movie={m} />
-            ))}
-          </div>
-        )}
       </section>
+
+      {/* Filtered Grid Mode vs Netflix Rows Mode */}
+      {isFiltering ? (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-white">
+              Kết quả lọc ({movies.length} phim)
+            </h2>
+            <Link href="/explore" className="text-xs font-medium text-sky-300 hover:text-sky-200">
+              Tìm thêm ở kho mở rộng →
+            </Link>
+          </div>
+          {loading && movies.length === 0 ? (
+            <MovieGridSkeleton count={5} />
+          ) : movies.length === 0 ? (
+            <div className="glass-panel space-y-3 rounded-2xl py-14 text-center text-slate-400">
+              <p>Không tìm thấy phim phù hợp trong kho CineFlow.</p>
+              <Link
+                href="/explore"
+                className="starlight-btn inline-flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold"
+              >
+                <Compass className="h-4 w-4" />
+                Tìm trên kho hàng nghìn phim miễn phí
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {movies.map((m) => (
+                <MovieCard
+                  key={m.id}
+                  movie={m}
+                  onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      ) : (
+        <div className="space-y-11">
+          {/* Row 1: Continue Watching */}
+          {user && history.length > 0 && (
+            <MovieRow
+              title="Tiếp tục xem"
+              subtitle="Xem tiếp đúng khoảnh khắc bạn đang dừng"
+              icon={<Clock className="h-5 w-5 text-sky-300" />}
+              seeAllHref="/history"
+            >
+              {history.map((item) => (
+                <div key={item.id} className="w-44 shrink-0 snap-start sm:w-48">
+                  <MovieCard
+                    movie={item.movie}
+                    progressSeconds={item.progressSeconds}
+                    durationSeconds={item.durationSeconds}
+                    directWatch
+                    onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
+                  />
+                </div>
+              ))}
+            </MovieRow>
+          )}
+
+          {/* Row 2: Top 10 on CineFlow */}
+          {topRatedMovies.length > 0 && (
+            <MovieRow
+              title="Top Nổi Bật Trên CineFlow"
+              subtitle="Những tựa phim được đánh giá cao nhất trong kho phát HLS tốc độ cao"
+              icon={<Flame className="h-5 w-5 text-sky-300" />}
+            >
+              {topRatedMovies.map((m, idx) => (
+                <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
+                  <MovieCard
+                    movie={m}
+                    rank={idx + 1}
+                    onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
+                  />
+                </div>
+              ))}
+            </MovieRow>
+          )}
+
+          {/* Row 3: Internet Archive Free Full Movies */}
+          {archiveMovies.length > 0 && (
+            <MovieRow
+              title="Kho Phim Full Miễn Phí (Public Domain)"
+              subtitle="Hàng trăm bộ phim điện ảnh, viễn tưởng & hoạt hình kinh điển xem trực tiếp không giới hạn"
+              icon={<Film className="h-5 w-5 text-emerald-300" />}
+              seeAllHref="/explore"
+              seeAllLabel="Khám phá hàng nghìn phim →"
+            >
+              {archiveMovies.map((m) => (
+                <div key={m.identifier} className="w-44 shrink-0 snap-start sm:w-48">
+                  <ArchiveMovieCard
+                    movie={m}
+                    onPreview={(movie) => setPreviewTarget({ kind: 'archive', movie })}
+                  />
+                </div>
+              ))}
+            </MovieRow>
+          )}
+
+          {/* Row 4: TMDB Global Trending (if configured) or Explore CTA */}
+          {tmdbConfigured && tmdbMovies.length > 0 ? (
+            <MovieRow
+              title="Thịnh Hành Toàn Cầu (TMDB)"
+              subtitle="Cập nhật phim chiếu rạp mới nhất kèm Trailer chính thức & dàn diễn viên"
+              icon={<TrendingUp className="h-5 w-5 text-sky-300" />}
+              seeAllHref="/explore?tab=tmdb"
+              seeAllLabel="Xem kho TMDB →"
+            >
+              {tmdbMovies.map((m) => (
+                <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
+                  <TmdbMovieCard
+                    movie={m}
+                    onPreview={(movie) => setPreviewTarget({ kind: 'tmdb', movie })}
+                  />
+                </div>
+              ))}
+            </MovieRow>
+          ) : (
+            <section className="glass-panel flex flex-col items-start justify-between gap-4 rounded-2xl p-6 sm:flex-row sm:items-center">
+              <div className="space-y-1">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Mở rộng kho phim vô tận
+                </span>
+                <h3 className="text-lg font-bold text-white">
+                  Khám phá hàng nghìn phim Full miễn phí & Trailer TMDB
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Duyệt theo thể loại từ Internet Archive (xem ngay không cần key) hoặc kích hoạt TMDB API miễn phí.
+                </p>
+              </div>
+              <Link
+                href="/explore"
+                className="starlight-btn inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold"
+              >
+                <Compass className="h-4 w-4" />
+                Mở trang Khám phá
+              </Link>
+            </section>
+          )}
+
+          {/* Dynamic Genre Rows */}
+          {genreRows.map(({ genre, items }) => (
+            <MovieRow key={genre.id} title={genre.name}>
+              {items.map((m) => (
+                <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
+                  <MovieCard
+                    movie={m}
+                    onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
+                  />
+                </div>
+              ))}
+            </MovieRow>
+          ))}
+        </div>
+      )}
+
+      <QuickPreviewModal target={previewTarget} onClose={() => setPreviewTarget(null)} />
     </div>
   );
 }
