@@ -26,14 +26,29 @@ export function SmartImage({
     setLoaded(false);
   }, [src, fallbackSrc]);
 
+  const resolveNextFallback = (url: string, width: number, height: number): string | null => {
+    // YouTube returns a 120x90 gray placeholder JPEG when maxresdefault.jpg doesn't exist
+    if (
+      url.includes('ytimg.com') &&
+      url.includes('maxresdefault.jpg') &&
+      width <= 120 &&
+      height <= 90
+    ) {
+      return url.replace('maxresdefault.jpg', 'hqdefault.jpg');
+    }
+    if (width < 20 && url !== fallbackSrc) {
+      return fallbackSrc;
+    }
+    return null;
+  };
+
   // Handle already-cached images that finish before onLoad attaches + 6s safety timeout
   useEffect(() => {
     const img = imgRef.current;
     if (img && img.complete) {
-      if (img.naturalWidth >= 20) {
-        setLoaded(true);
-      } else if (currentSrc !== fallbackSrc) {
-        setCurrentSrc(fallbackSrc);
+      const nextFallback = resolveNextFallback(currentSrc, img.naturalWidth, img.naturalHeight);
+      if (nextFallback) {
+        setCurrentSrc(nextFallback);
       } else {
         setLoaded(true);
       }
@@ -52,6 +67,7 @@ export function SmartImage({
     }, 6000);
 
     return () => clearTimeout(timeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSrc, fallbackSrc]);
 
   return (
@@ -66,14 +82,17 @@ export function SmartImage({
         referrerPolicy="no-referrer"
         onLoad={(e) => {
           const el = e.currentTarget;
-          if (el.naturalWidth < 20 && currentSrc !== fallbackSrc) {
-            setCurrentSrc(fallbackSrc);
+          const nextFallback = resolveNextFallback(currentSrc, el.naturalWidth, el.naturalHeight);
+          if (nextFallback) {
+            setCurrentSrc(nextFallback);
           } else {
             setLoaded(true);
           }
         }}
         onError={() => {
-          if (currentSrc !== fallbackSrc) {
+          if (currentSrc.includes('ytimg.com') && currentSrc.includes('maxresdefault.jpg')) {
+            setCurrentSrc(currentSrc.replace('maxresdefault.jpg', 'hqdefault.jpg'));
+          } else if (currentSrc !== fallbackSrc) {
             setCurrentSrc(fallbackSrc);
           } else {
             setLoaded(true);

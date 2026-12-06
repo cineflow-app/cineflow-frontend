@@ -147,9 +147,9 @@ export function YoutubeMovieCard({ movie }: { movie: YoutubeMovieItem }) {
     >
       <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
         <SmartImage
-          src={movie.backdropUrl}
+          src={movie.posterUrl || movie.backdropUrl}
           alt={movie.title}
-          fallbackSrc={movie.posterUrl || '/images/fallback-backdrop.svg'}
+          fallbackSrc="/images/fallback-backdrop.svg"
           className="transition duration-500 group-hover:scale-105"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#040a1a] via-[#040a1a]/15 to-transparent opacity-85" />
