@@ -100,6 +100,12 @@ export function HomeClient({
         : getCached<TmdbMovieSummary[]>('tmdb:home') || [],
   );
   const [tmdbConfigured, setTmdbConfigured] = useState<boolean>(initialTmdbConfigured);
+  const [tmdbNowPlaying, setTmdbNowPlaying] = useState<TmdbMovieSummary[]>(
+    () => getCached<TmdbMovieSummary[]>('tmdb:now_playing') || [],
+  );
+  const [tmdbVietnam, setTmdbVietnam] = useState<TmdbMovieSummary[]>(
+    () => getCached<TmdbMovieSummary[]>('tmdb:vietnam') || [],
+  );
   const [vnYoutubeMovies, setVnYoutubeMovies] = useState<YoutubeMovieItem[]>(
     () => getCached<YoutubeMovieItem[]>('youtube:vn') || [],
   );
@@ -183,19 +189,46 @@ export function HomeClient({
   }, [vnYoutubeMovies.length, intlYoutubeMovies.length]);
 
   useEffect(() => {
-    if (initialTmdbConfigured || tmdbMovies.length > 0) return;
-    void apiFetch<{ configured: boolean; movies: TmdbMovieSummary[] }>(
-      '/api/catalog/tmdb/discover?category=trending',
-    )
-      .then((d) => {
-        setTmdbConfigured(d.configured);
-        if (d.configured) {
-          setTmdbMovies(d.movies.slice(0, 14));
-          setCached('tmdb:home', d.movies.slice(0, 14), 300_000);
-        }
-      })
-      .catch(() => {});
-  }, [initialTmdbConfigured, tmdbMovies.length]);
+    if (tmdbMovies.length === 0) {
+      void apiFetch<{ configured: boolean; movies: TmdbMovieSummary[] }>(
+        '/api/catalog/tmdb/discover?category=trending',
+      )
+        .then((d) => {
+          setTmdbConfigured(d.configured);
+          if (d.configured) {
+            setTmdbMovies(d.movies.slice(0, 18));
+            setCached('tmdb:home', d.movies.slice(0, 18), 300_000);
+          }
+        })
+        .catch(() => {});
+    }
+    if (tmdbNowPlaying.length === 0) {
+      void apiFetch<{ configured: boolean; movies: TmdbMovieSummary[] }>(
+        '/api/catalog/tmdb/discover?category=now_playing',
+      )
+        .then((d) => {
+          if (d.configured) {
+            setTmdbConfigured(true);
+            setTmdbNowPlaying(d.movies.slice(0, 18));
+            setCached('tmdb:now_playing', d.movies.slice(0, 18), 300_000);
+          }
+        })
+        .catch(() => {});
+    }
+    if (tmdbVietnam.length === 0) {
+      void apiFetch<{ configured: boolean; movies: TmdbMovieSummary[] }>(
+        '/api/catalog/tmdb/discover?category=vietnam',
+      )
+        .then((d) => {
+          if (d.configured) {
+            setTmdbConfigured(true);
+            setTmdbVietnam(d.movies.slice(0, 18));
+            setCached('tmdb:vietnam', d.movies.slice(0, 18), 300_000);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [tmdbMovies.length, tmdbNowPlaying.length, tmdbVietnam.length]);
 
   useEffect(() => {
     // If SSR already provided fresh unfiltered movies, skip redundant initial client fetch
@@ -251,7 +284,10 @@ export function HomeClient({
   }, [movies]);
 
   const topRatedMovies = useMemo(
-    () => [...movies].sort((a, b) => b.rating - a.rating).slice(0, 10),
+    () =>
+      [...movies]
+        .sort((a, b) => b.releaseYear - a.releaseYear || b.rating - a.rating)
+        .slice(0, 12),
     [movies],
   );
 
@@ -274,15 +310,15 @@ export function HomeClient({
 
   const orderedSectionKeys = useMemo(() => {
     if (sectionOrder === 'vn_first') {
-      return ['continue', 'vn', 'genres', 'top', 'intl', 'tmdb', 'archive'] as const;
+      return ['continue', 'vn', 'tmdb_vn', 'genres', 'top', 'intl', 'tmdb', 'tmdb_now'] as const;
     }
     if (sectionOrder === 'intl_first') {
-      return ['continue', 'intl', 'tmdb', 'top', 'vn', 'archive', 'genres'] as const;
+      return ['continue', 'tmdb', 'tmdb_now', 'intl', 'top', 'vn', 'tmdb_vn', 'genres'] as const;
     }
     if (sectionOrder === 'genres_count' || sectionOrder === 'genres_az') {
-      return ['continue', 'genres', 'top', 'vn', 'intl', 'tmdb', 'archive'] as const;
+      return ['continue', 'genres', 'top', 'tmdb', 'tmdb_now', 'vn', 'tmdb_vn', 'intl'] as const;
     }
-    return ['continue', 'top', 'vn', 'intl', 'archive', 'tmdb', 'genres'] as const;
+    return ['continue', 'top', 'tmdb', 'tmdb_now', 'tmdb_vn', 'vn', 'intl', 'genres'] as const;
   }, [sectionOrder]);
 
   const resetFilters = () => {
@@ -486,8 +522,8 @@ export function HomeClient({
               return (
                 <MovieRow
                   key="top"
-                  title="Top Nổi Bật Trên CineFlow"
-                  subtitle="Những tựa phim được đánh giá cao nhất trong kho phát tốc độ cao"
+                  title="Phim Mới Trọn Bộ Nổi Bật (2020–2026)"
+                  subtitle="100% phim lẻ & phim bộ mới trọn bộ Full HD — xem ngay không cần đợi"
                   icon={<Flame className="h-5 w-5 text-sky-300" />}
                 >
                   {topRatedMovies.map((m, idx) => (
@@ -541,29 +577,47 @@ export function HomeClient({
               );
             }
 
-            if (sectionKey === 'archive' && archiveRows.length > 0) {
+            if (sectionKey === 'tmdb_now' && tmdbNowPlaying.length > 0) {
               return (
-                <div key="archive" className="space-y-11">
-                  {archiveRows.map((row) => (
-                    <MovieRow
-                      key={row.id}
-                      title={row.title}
-                      subtitle={row.subtitle}
-                      icon={<Film className="h-5 w-5 text-emerald-300" />}
-                      seeAllHref={`/explore?category=${row.id}`}
-                      seeAllLabel="Xem thêm →"
-                    >
-                      {row.movies.map((m) => (
-                        <div key={m.identifier} className="w-44 shrink-0 snap-start sm:w-48">
-                          <ArchiveMovieCard
-                            movie={m}
-                            onPreview={(movie) => setPreviewTarget({ kind: 'archive', movie })}
-                          />
-                        </div>
-                      ))}
-                    </MovieRow>
+                <MovieRow
+                  key="tmdb_now"
+                  title="Đang Chiếu Rạp Mới Nhất (2025–2026)"
+                  subtitle="Cập nhật phim chiếu rạp hiện hành kèm Trailer HD & dàn diễn viên"
+                  icon={<Film className="h-5 w-5 text-sky-300" />}
+                  seeAllHref="/explore?tab=tmdb"
+                  seeAllLabel="Xem thêm TMDB →"
+                >
+                  {tmdbNowPlaying.map((m) => (
+                    <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
+                      <TmdbMovieCard
+                        movie={m}
+                        onPreview={(movie) => setPreviewTarget({ kind: 'tmdb', movie })}
+                      />
+                    </div>
                   ))}
-                </div>
+                </MovieRow>
+              );
+            }
+
+            if (sectionKey === 'tmdb_vn' && tmdbVietnam.length > 0) {
+              return (
+                <MovieRow
+                  key="tmdb_vn"
+                  title="Phim Chiếu Rạp Việt Nam Mới (2025–2026)"
+                  subtitle="Tuyển chọn phim điện ảnh Việt Nam mới nhất kèm Trailer chính thức"
+                  icon={<Sparkles className="h-5 w-5 text-emerald-300" />}
+                  seeAllHref="/explore?tab=tmdb"
+                  seeAllLabel="Xem tất cả phim Việt →"
+                >
+                  {tmdbVietnam.map((m) => (
+                    <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
+                      <TmdbMovieCard
+                        movie={m}
+                        onPreview={(movie) => setPreviewTarget({ kind: 'tmdb', movie })}
+                      />
+                    </div>
+                  ))}
+                </MovieRow>
               );
             }
 
@@ -638,16 +692,7 @@ export function HomeClient({
             return null;
           })}
 
-          {/* Infinite Scroll 30,000+ Free Full Movies right on Home Page */}
-          <div className="border-t border-sky-200/10 pt-8">
-            <InfiniteArchiveFeed
-              category="all"
-              initialTotal={archiveTotalAvailable}
-              title="Kho Phim Vô Hạn — Xem Full Miễn Phí"
-              subtitle="Cuộn xuống để tự động tải thêm liên tục từ hơn 30.000+ bộ phim thật"
-              onPreview={(movie) => setPreviewTarget({ kind: 'archive', movie })}
-            />
-          </div>
+          {/* Keep homepage 100% focused on new 2020-2026 movies */}
         </div>
       )}
 

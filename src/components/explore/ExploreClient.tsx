@@ -73,7 +73,7 @@ export function ExploreClient({
   const { user } = useAuth();
   const rawTab = searchParams.get('tab');
   const initialTab =
-    rawTab === 'tmdb' ? 'tmdb' : rawTab === 'youtube' ? 'youtube' : 'archive';
+    rawTab === 'tmdb' ? 'tmdb' : rawTab === 'archive' ? 'archive' : 'youtube';
   const initialCategory = searchParams.get('category') || 'all';
   const initialRegion = (searchParams.get('region') as 'all' | 'vn' | 'intl') || 'all';
   const showTmdbTab = initialTmdbConfigured !== false || user?.role === 'ADMIN';
