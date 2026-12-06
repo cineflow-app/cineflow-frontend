@@ -30,7 +30,7 @@ export function MovieCard({
   const href = directWatch ? `/watch/${movie.slug}` : `/movies/${movie.slug}`;
 
   return (
-    <div className="glass-panel group relative flex flex-col overflow-hidden rounded-2xl transition duration-300 hover:-translate-y-1.5 hover:border-sky-300/35 hover:shadow-[0_12px_36px_rgba(56,189,248,0.16)]">
+    <div className="glass-panel group relative flex flex-col overflow-hidden rounded-2xl transition duration-300 hover:-translate-y-1.5 hover:border-indigo-400/45 hover:shadow-[0_14px_40px_rgba(99,102,241,0.22)]">
       <Link href={href} className="relative block aspect-[2/3] w-full overflow-hidden bg-slate-900">
         <SmartImage
           src={movie.posterUrl}
@@ -46,8 +46,8 @@ export function MovieCard({
           </div>
         )}
 
-        <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full border border-sky-200/20 bg-[#040a1a]/80 px-2.5 py-0.5 text-xs font-semibold text-sky-200 tabular-nums backdrop-blur-md">
-          <Star className="h-3 w-3 fill-sky-300 text-sky-300" />
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full border border-amber-400/30 bg-[#060712]/85 px-2.5 py-0.5 text-xs font-semibold text-amber-300 tabular-nums backdrop-blur-md">
+          <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
           {movie.rating.toFixed(1)}
         </div>
 
@@ -68,7 +68,7 @@ export function MovieCard({
           aria-label={`Xem ngay ${movie.title}`}
           className="starlight-btn flex h-11 w-11 items-center justify-center rounded-full transition hover:scale-105"
         >
-          <Play className="ml-0.5 h-5 w-5 fill-[#030a18] text-[#030a18]" />
+          <Play className="ml-0.5 h-5 w-5 fill-white text-white" />
         </Link>
         {onPreview && (
           <button

@@ -6,18 +6,19 @@
 
 :root {
   color-scheme: dark;
-  /* CineFlow Starlight Design System Tokens */
-  --cf-bg-deep: #02050d;
-  --cf-bg-night: #030712;
-  --cf-bg-elevated: #050d21;
-  --cf-surface: rgba(10, 22, 46, 0.68);
-  --cf-surface-hover: rgba(15, 33, 68, 0.78);
-  --cf-border: rgba(186, 230, 253, 0.14);
-  --cf-border-strong: rgba(125, 211, 252, 0.38);
-  --cf-accent: #7dd3fc;
-  --cf-accent-strong: #38bdf8;
-  --cf-accent-soft: #bae6fd;
-  --cf-text-primary: #f1f5f9;
+  /* CineFlow Obsidian Aurora Cinema Design Tokens */
+  --cf-bg-deep: #04050a;
+  --cf-bg-night: #060712;
+  --cf-bg-elevated: #0c0f1f;
+  --cf-surface: rgba(15, 18, 36, 0.76);
+  --cf-surface-hover: rgba(24, 28, 54, 0.84);
+  --cf-border: rgba(255, 255, 255, 0.09);
+  --cf-border-strong: rgba(129, 140, 248, 0.42);
+  --cf-accent: #818cf8;
+  --cf-accent-strong: #6366f1;
+  --cf-accent-soft: #22d3ee;
+  --cf-gold: #fbbf24;
+  --cf-text-primary: #f8fafc;
   --cf-text-secondary: #cbd5e1;
   --cf-text-muted: #94a3b8;
   --cf-radius-sm: 10px;
@@ -38,20 +39,20 @@ html {
 }
 
 body {
-  background: radial-gradient(ellipse at top, #0d2146 0%, #050c1e 48%, #02050d 100%);
+  background: radial-gradient(ellipse 90% 60% at 50% -10%, #17153b 0%, #090b18 46%, #04050a 100%);
   background-attachment: fixed;
   color: var(--cf-text-primary);
-  caret-color: var(--cf-accent);
+  caret-color: var(--cf-accent-soft);
   overflow-x: hidden;
 }
 
 ::selection {
-  background: rgba(56, 189, 248, 0.28);
-  color: #f0f9ff;
+  background: rgba(99, 102, 241, 0.35);
+  color: #f8fafc;
 }
 
 :focus-visible {
-  outline: 2px solid rgba(125, 211, 252, 0.78);
+  outline: 2px solid rgba(129, 140, 248, 0.85);
   outline-offset: 2px;
 }
 
@@ -153,30 +154,30 @@ h2 {
 }
 
 .glass-panel {
-  background: linear-gradient(155deg, rgba(13, 28, 58, 0.68) 0%, rgba(7, 16, 36, 0.62) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(186, 230, 253, 0.14);
-  box-shadow: inset 0 1px 0 rgba(224, 242, 254, 0.08);
+  background: linear-gradient(155deg, rgba(16, 18, 38, 0.78) 0%, rgba(9, 11, 24, 0.72) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .starlight-text {
-  background: linear-gradient(120deg, #ffffff 0%, #e0f2fe 55%, #7dd3fc 100%);
+  background: linear-gradient(115deg, #ffffff 0%, #e0e7ff 52%, #67e8f9 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .starlight-btn {
-  background: linear-gradient(135deg, #38bdf8 0%, #7dd3fc 52%, #bae6fd 100%);
-  color: #030a18;
-  box-shadow: 0 0 24px rgba(125, 211, 252, 0.28);
-  transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+  background: linear-gradient(135deg, #6366f1 0%, #3b82f6 52%, #06b6d4 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 28px rgba(99, 102, 241, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease, box-shadow 0.2s ease;
 }
 .starlight-btn:hover {
   transform: translateY(-1px);
-  filter: brightness(1.06);
-  box-shadow: 0 0 34px rgba(125, 211, 252, 0.46);
+  filter: brightness(1.08);
+  box-shadow: 0 12px 34px rgba(99, 102, 241, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 .starlight-btn:active {
   transform: translateY(0);
@@ -185,9 +186,9 @@ h2 {
 .skeleton-shimmer {
   background: linear-gradient(
     110deg,
-    rgba(13, 28, 58, 0.72) 20%,
-    rgba(125, 211, 252, 0.18) 50%,
-    rgba(13, 28, 58, 0.72) 80%
+    rgba(16, 18, 38, 0.8) 20%,
+    rgba(129, 140, 248, 0.16) 50%,
+    rgba(16, 18, 38, 0.8) 80%
   );
   background-size: 200% 100%;
   animation: shimmer 1.6s ease-in-out infinite;
@@ -202,9 +203,9 @@ h2 {
 }
 
 .rank-stroke {
-  -webkit-text-stroke: 2px rgba(125, 211, 252, 0.75);
-  color: rgba(3, 10, 24, 0.85);
-  text-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+  -webkit-text-stroke: 2px rgba(251, 191, 36, 0.88);
+  color: rgba(8, 9, 20, 0.88);
+  text-shadow: 0 4px 20px rgba(245, 158, 11, 0.38);
 }
 
 /* Browser-native offscreen paint skipping to keep RAM low on long infinite scroll */

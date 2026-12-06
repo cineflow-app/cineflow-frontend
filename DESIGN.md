@@ -1,16 +1,16 @@
 ---
-name: CineFlow Starlight Dark Mode
-description: Midnight-sky streaming cinema interface with luminous ice-blue accents, translucent glass surfaces, and crisp Vietnamese typography.
+name: CineFlow Obsidian Aurora Cinema
+description: OLED-obsidian streaming cinema interface with electric indigo-to-cyan accents, warm cinema gold ratings, and crisp Vietnamese typography.
 colors:
-  starlight-accent: "#7dd3fc"
-  starlight-strong: "#38bdf8"
-  starlight-soft: "#bae6fd"
-  midnight-deep: "#02050d"
-  midnight-canvas: "#030712"
-  midnight-elevated: "#050d21"
-  glass-surface: "rgba(10, 22, 46, 0.68)"
-  glass-border: "rgba(186, 230, 253, 0.14)"
-  text-primary: "#f1f5f9"
+  aurora-indigo: "#6366f1"
+  aurora-cyan: "#22d3ee"
+  cinema-gold: "#fbbf24"
+  obsidian-deep: "#04050a"
+  obsidian-canvas: "#060712"
+  obsidian-elevated: "#0c0f1f"
+  glass-surface: "rgba(15, 18, 36, 0.76)"
+  glass-border: "rgba(255, 255, 255, 0.09)"
+  text-primary: "#f8fafc"
   text-secondary: "#cbd5e1"
   text-muted: "#94a3b8"
   semantic-success: "#34d399"

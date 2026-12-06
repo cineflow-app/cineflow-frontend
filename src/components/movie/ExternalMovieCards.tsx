@@ -102,11 +102,11 @@ export function TmdbMovieCard({
           className="transition duration-500 group-hover:scale-105"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#040a1a] via-[#040a1a]/15 to-transparent opacity-85" />
-        <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full border border-sky-200/20 bg-[#040a1a]/80 px-2.5 py-0.5 text-xs font-semibold text-sky-200 backdrop-blur-md">
-          <Star className="h-3 w-3 fill-sky-300 text-sky-300" />
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full border border-amber-400/30 bg-[#060712]/85 px-2.5 py-0.5 text-xs font-semibold text-amber-300 tabular-nums backdrop-blur-md">
+          <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
           {movie.rating.toFixed(1)}
         </div>
-        <div className="absolute top-2.5 left-2.5 rounded-full border border-sky-300/25 bg-[#040a1a]/80 px-2 py-0.5 text-[10px] font-semibold text-sky-200 backdrop-blur-md">
+        <div className="absolute top-2.5 left-2.5 rounded-full border border-indigo-400/35 bg-[#060712]/85 px-2 py-0.5 text-[10px] font-semibold text-indigo-200 backdrop-blur-md">
           TMDB
         </div>
       </div>
@@ -117,7 +117,7 @@ export function TmdbMovieCard({
         aria-label={`Xem trailer ${movie.title}`}
         className="starlight-btn pointer-events-none absolute top-[34%] left-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full opacity-0 transition duration-300 group-hover:pointer-events-auto group-hover:scale-105 group-hover:opacity-100"
       >
-        <Film className="h-5 w-5 text-[#030a18]" />
+        <Film className="h-5 w-5 text-white" />
       </button>
 
       <button
@@ -158,7 +158,7 @@ export function YoutubeMovieCard({ movie }: { movie: YoutubeMovieItem }) {
           {movie.qualityLabel}
         </div>
         <div className="starlight-btn absolute top-1/2 left-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full opacity-0 transition duration-300 group-hover:scale-105 group-hover:opacity-100">
-          <Play className="ml-0.5 h-5 w-5 fill-[#030a18] text-[#030a18]" />
+          <Play className="ml-0.5 h-5 w-5 fill-white text-white" />
         </div>
       </div>
 

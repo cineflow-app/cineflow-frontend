@@ -9,7 +9,7 @@ const STARS = Array.from({ length: 36 }, (_, i) => {
   const size = i % 9 === 0 ? 2.5 : i % 3 === 0 ? 1.8 : 1.2;
   const duration = (3.5 + (i % 5) * 1.1).toFixed(1);
   const delay = ((i * 0.55) % 6).toFixed(2);
-  const tint = i % 5 === 0 ? '#bae6fd' : i % 7 === 0 ? '#93c5fd' : '#f0f9ff';
+  const tint = i % 5 === 0 ? '#a5f3fc' : i % 7 === 0 ? '#c4b5fd' : '#f8fafc';
   return { id: i, x, y, size, duration, delay, tint };
 });
 
@@ -20,12 +20,12 @@ export function StarfieldBackground() {
       style={{ contain: 'strict' }}
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden select-none"
     >
-      {/* Pure radial-gradient glows (zero GPU blur-[130px] compositor memory overhead) */}
+      {/* Pure radial-gradient Obsidian Aurora glows (zero GPU blur-[130px] overhead) */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(620px circle at 28% 8%, rgba(56,189,248,0.12), transparent 68%), radial-gradient(520px circle at 88% 42%, rgba(147,197,253,0.09), transparent 68%), radial-gradient(480px circle at 40% 96%, rgba(103,232,249,0.07), transparent 68%)',
+            'radial-gradient(680px circle at 22% 6%, rgba(99,102,241,0.16), transparent 65%), radial-gradient(560px circle at 84% 32%, rgba(6,182,212,0.11), transparent 66%), radial-gradient(520px circle at 50% 96%, rgba(244,63,94,0.06), transparent 68%)',
         }}
       />
 

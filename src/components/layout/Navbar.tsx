@@ -49,12 +49,12 @@ export function Navbar() {
       mobile ? 'min-h-[44px] px-4 py-2.5 text-sm' : 'px-3.5 py-1.5 text-sm'
     } ${
       pathname === href
-        ? 'bg-sky-300/15 text-sky-200 ring-1 ring-sky-300/35 shadow-[0_0_16px_rgba(125,211,252,0.18)]'
-        : 'text-slate-300 hover:bg-sky-200/8 hover:text-sky-100'
+        ? 'bg-indigo-500/18 text-cyan-200 ring-1 ring-indigo-400/45 shadow-[0_0_20px_rgba(99,102,241,0.25)]'
+        : 'text-slate-300 hover:bg-white/6 hover:text-white'
     }`;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-sky-200/12 bg-[#040a1a]/75 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#060712]/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-6">
           <Link
@@ -69,7 +69,10 @@ export function Navbar() {
               className="h-8 w-8 rounded-xl shadow-[0_0_16px_rgba(125,211,252,0.28)] transition group-hover:scale-105"
             />
             <span>
-              Cine<span className="text-sky-300">Flow</span>
+              Cine
+              <span className="bg-gradient-to-r from-indigo-400 via-sky-300 to-cyan-300 bg-clip-text text-transparent">
+                Flow
+              </span>
             </span>
           </Link>
 

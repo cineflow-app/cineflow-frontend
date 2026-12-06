@@ -45,18 +45,18 @@ export function HeroBillboard({ movies, onPreview }: HeroBillboardProps) {
           priority
           className="opacity-55 transition-opacity duration-700"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#030816] via-[#050e24]/85 to-sky-950/15" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030816] via-[#030816]/35 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#05060d] via-[#080a18]/86 to-indigo-950/15" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05060d] via-[#05060d]/35 to-transparent" />
       </div>
 
       <div className="relative z-10 flex min-h-[360px] max-w-2xl flex-col justify-end gap-3.5 p-5 sm:min-h-[420px] sm:gap-4 sm:p-10 lg:p-14">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-300/25 bg-sky-300/12 px-3 py-1 text-xs font-semibold text-sky-200 backdrop-blur-md">
-            <Sparkles className="h-3.5 w-3.5 text-sky-300" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-200 backdrop-blur-md">
+            <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
             Đêm chiếu nổi bật
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-sky-200/15 bg-[#040a1a]/75 px-3 py-1 text-xs font-semibold text-sky-200 tabular-nums">
-            <Star className="h-3 w-3 fill-sky-300 text-sky-300" />
+          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-[#070814]/80 px-3 py-1 text-xs font-semibold text-amber-300 tabular-nums">
+            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
             {current.rating.toFixed(1)}
           </span>
           <span className="text-xs font-medium text-slate-300 tabular-nums">
@@ -90,7 +90,7 @@ export function HeroBillboard({ movies, onPreview }: HeroBillboardProps) {
             href={`/watch/${current.slug}`}
             className="starlight-btn inline-flex min-h-[42px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition sm:px-6 sm:py-3"
           >
-            <Play className="h-4 w-4 fill-[#030a18]" />
+            <Play className="h-4 w-4 fill-white text-white" />
             Xem ngay
           </Link>
           <button
