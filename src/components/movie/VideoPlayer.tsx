@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch, formatDuration } from '@/lib/api';
+import { extractYoutubeId, getYoutubeEmbedUrl } from '@/lib/youtube';
 import type { ArchiveQualitySource } from '@/types';
 
 interface VideoPlayerProps {
@@ -107,6 +108,7 @@ export function VideoPlayer({
 
   const canSaveDbHistory = Boolean(isAuthenticated && movieId);
   const bookmarkStorageKey = `cineflow:bookmarks:${movieId || localStorageKey || streamUrl}`;
+  const youtubeVideoId = extractYoutubeId(activeStreamUrl);
 
   const flashOsd = (msg: string) => {
     setOsdText(msg);
@@ -194,6 +196,14 @@ export function VideoPlayer({
   };
 
   useEffect(() => {
+    if (youtubeVideoId) {
+      setErrorText(null);
+      setBuffering(false);
+      setLevels([]);
+      setCurrentLevel(-1);
+      return;
+    }
+
     const video = videoRef.current;
     if (!video) return;
 
@@ -349,7 +359,7 @@ export function VideoPlayer({
       video.load();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [movieId, localStorageKey, activeStreamUrl, isAuthenticated, reloadNonce]);
+  }, [movieId, localStorageKey, activeStreamUrl, isAuthenticated, reloadNonce, youtubeVideoId]);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -476,27 +486,39 @@ export function VideoPlayer({
             theaterMode ? 'ring-1 ring-sky-300/35 shadow-[0_0_90px_rgba(56,189,248,0.22)]' : ''
           }`}
         >
-          <video
-            ref={videoRef}
-            poster={posterUrl || '/images/fallback-backdrop.svg'}
-            controls
-            playsInline
-            preload="auto"
-            style={{ filter: PICTURE_FILTER_MAP[picturePreset] }}
-            className={`h-full w-full transition-all duration-300 ${
-              fillFrame ? 'object-cover' : 'object-contain'
-            }`}
-          >
-            {subtitleUrl && (
-              <track
-                kind="subtitles"
-                src={subtitleUrl}
-                srcLang="vi"
-                label={subtitleName || 'Phụ đề'}
-                default
-              />
-            )}
-          </video>
+          {youtubeVideoId ? (
+            <iframe
+              key={youtubeVideoId}
+              src={getYoutubeEmbedUrl(youtubeVideoId)}
+              title="CineFlow YouTube Full HD Player"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+              style={{ filter: PICTURE_FILTER_MAP[picturePreset] }}
+              className="h-full w-full border-0 transition-all duration-300"
+            />
+          ) : (
+            <video
+              ref={videoRef}
+              poster={posterUrl || '/images/fallback-backdrop.svg'}
+              controls
+              playsInline
+              preload="auto"
+              style={{ filter: PICTURE_FILTER_MAP[picturePreset] }}
+              className={`h-full w-full transition-all duration-300 ${
+                fillFrame ? 'object-cover' : 'object-contain'
+              }`}
+            >
+              {subtitleUrl && (
+                <track
+                  kind="subtitles"
+                  src={subtitleUrl}
+                  srcLang="vi"
+                  label={subtitleName || 'Phụ đề'}
+                  default
+                />
+              )}
+            </video>
+          )}
 
           {/* OSD Toast on Video */}
           {osdText && (
@@ -647,7 +669,12 @@ export function VideoPlayer({
             </div>
 
             <span className="rounded-full border border-sky-200/15 bg-sky-300/10 px-2.5 py-1 font-mono text-[11px] text-sky-200">
-              {sourceLabel || (activeStreamUrl.includes('.m3u8') ? 'HLS HD' : 'MP4')}
+              {sourceLabel ||
+                (youtubeVideoId
+                  ? 'YOUTUBE FULL HD'
+                  : activeStreamUrl.includes('.m3u8')
+                    ? 'HLS HD'
+                    : 'MP4')}
             </span>
           </div>
 

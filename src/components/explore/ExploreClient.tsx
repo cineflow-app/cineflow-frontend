@@ -12,14 +12,20 @@ import {
   Search,
   Sparkles,
   TrendingUp,
+  Tv,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
-import { TmdbMovieCard } from '@/components/movie/ExternalMovieCards';
+import { TmdbMovieCard, YoutubeMovieCard } from '@/components/movie/ExternalMovieCards';
 import { InfiniteArchiveFeed } from '@/components/movie/InfiniteArchiveFeed';
 import { QuickPreviewModal } from '@/components/movie/QuickPreviewModal';
 import { MovieGridSkeleton } from '@/components/ui/Skeletons';
-import type { ArchiveMovieItem, PreviewTarget, TmdbMovieSummary } from '@/types';
+import type {
+  ArchiveMovieItem,
+  PreviewTarget,
+  TmdbMovieSummary,
+  YoutubeMovieItem,
+} from '@/types';
 
 const ARCHIVE_CATEGORIES = [
   { id: 'all', label: 'Tất cả nổi bật' },
@@ -33,11 +39,18 @@ const ARCHIVE_CATEGORIES = [
 ] as const;
 
 const TMDB_CATEGORIES = [
-  { id: 'trending', label: 'Thịnh hành tuần này' },
+  { id: 'trending', label: 'Thịnh hành 2025–2026' },
+  { id: 'vietnam', label: 'Phim Việt Nam' },
+  { id: 'now_playing', label: 'Đang chiếu rạp' },
   { id: 'popular', label: 'Phổ biến nhất' },
   { id: 'top_rated', label: 'Đánh giá cao nhất' },
-  { id: 'now_playing', label: 'Đang chiếu rạp' },
   { id: 'upcoming', label: 'Sắp ra mắt' },
+] as const;
+
+const YOUTUBE_REGIONS = [
+  { id: 'all', label: 'Tất cả Việt Nam & Quốc tế' },
+  { id: 'vn', label: 'Phim Việt Nam Full HD' },
+  { id: 'intl', label: 'Quốc tế mới 4K / HD' },
 ] as const;
 
 interface ExploreClientProps {
@@ -55,17 +68,27 @@ export function ExploreClient({
 }: ExploreClientProps) {
   const searchParams = useSearchParams();
   const { user } = useAuth();
-  const initialTab = searchParams.get('tab') === 'tmdb' ? 'tmdb' : 'archive';
+  const rawTab = searchParams.get('tab');
+  const initialTab =
+    rawTab === 'tmdb' ? 'tmdb' : rawTab === 'youtube' ? 'youtube' : 'archive';
   const initialCategory = searchParams.get('category') || 'all';
+  const initialRegion = (searchParams.get('region') as 'all' | 'vn' | 'intl') || 'all';
   const showTmdbTab = initialTmdbConfigured !== false || user?.role === 'ADMIN';
 
-  const [activeTab, setActiveTab] = useState<'archive' | 'tmdb'>(
-    initialTab === 'tmdb' && showTmdbTab ? 'tmdb' : 'archive',
+  const [activeTab, setActiveTab] = useState<'archive' | 'youtube' | 'tmdb'>(
+    initialTab === 'tmdb' && !showTmdbTab ? 'archive' : initialTab,
   );
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
 
   const [archiveCategory, setArchiveCategory] = useState<string>(initialCategory);
   const [archiveSearch, setArchiveSearch] = useState('');
+
+  const [ytRegion, setYtRegion] = useState<'all' | 'vn' | 'intl'>(
+    initialRegion === 'vn' || initialRegion === 'intl' ? initialRegion : 'all',
+  );
+  const [ytSearch, setYtSearch] = useState('');
+  const [ytMovies, setYtMovies] = useState<YoutubeMovieItem[]>([]);
+  const [ytLoading, setYtLoading] = useState(false);
 
   const [tmdbConfigured, setTmdbConfigured] = useState<boolean | null>(initialTmdbConfigured);
   const [tmdbCategory, setTmdbCategory] = useState<string>('trending');
@@ -75,6 +98,35 @@ export function ExploreClient({
   const [tmdbMovies, setTmdbMovies] = useState<TmdbMovieSummary[]>([]);
   const [tmdbLoading, setTmdbLoading] = useState(false);
   const [tmdbError, setTmdbError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activeTab !== 'youtube') return;
+    const controller = new AbortController();
+    setYtLoading(true);
+    const params = new URLSearchParams({ region: ytRegion, limit: '24' });
+    if (ytSearch.trim()) params.set('q', ytSearch.trim());
+
+    const run = () => {
+      void apiFetch<{ movies: YoutubeMovieItem[] }>(
+        `/api/catalog/youtube?${params.toString()}`,
+        { signal: controller.signal },
+      )
+        .then((d) => setYtMovies(d.movies))
+        .catch(() => {})
+        .finally(() => setYtLoading(false));
+    };
+
+    if (ytSearch.trim()) {
+      const timer = setTimeout(run, 220);
+      return () => {
+        clearTimeout(timer);
+        controller.abort();
+      };
+    }
+
+    run();
+    return () => controller.abort();
+  }, [activeTab, ytRegion, ytSearch]);
 
   useEffect(() => {
     if (activeTab !== 'tmdb') return;
@@ -137,32 +189,90 @@ export function ExploreClient({
             </p>
           </div>
 
-          {showTmdbTab && (
-            <div className="inline-flex rounded-full border border-sky-200/15 bg-[#040a1a]/80 p-1">
-              <button
-                type="button"
-                onClick={() => setActiveTab('archive')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-                  activeTab === 'archive' ? 'starlight-btn' : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                <Film className="h-4 w-4" />
-                Phim Full Miễn Phí
-              </button>
+          <div className="inline-flex flex-wrap rounded-full border border-sky-200/15 bg-[#040a1a]/80 p-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab('youtube')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${
+                activeTab === 'youtube' ? 'starlight-btn' : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <Tv className="h-4 w-4" />
+              Việt Nam &amp; Quốc Tế HD
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('archive')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${
+                activeTab === 'archive' ? 'starlight-btn' : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <Film className="h-4 w-4" />
+              Kho Kinh Điển
+            </button>
+            {showTmdbTab && (
               <button
                 type="button"
                 onClick={() => setActiveTab('tmdb')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${
                   activeTab === 'tmdb' ? 'starlight-btn' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 <TrendingUp className="h-4 w-4" />
-                TMDB & Trailer
+                TMDB Chiếu Rạp
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </section>
+
+      {activeTab === 'youtube' && (
+        <section className="space-y-6">
+          <div className="glass-panel space-y-4 rounded-2xl p-4 sm:p-5">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sky-300/75" />
+              <input
+                type="text"
+                value={ytSearch}
+                onChange={(e) => setYtSearch(e.target.value)}
+                placeholder="Tìm phim Việt Nam hoặc phim 4K Quốc tế (vd: Bố Già, Hẻm Cụt, Charge, Spring...)"
+                className="w-full rounded-full border border-sky-200/15 bg-[#050d21]/85 py-2.5 pr-4 pl-10 text-sm text-white placeholder-slate-400 outline-none transition focus:border-sky-300/60"
+              />
+            </div>
+
+            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+              {YOUTUBE_REGIONS.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setYtRegion(r.id)}
+                  className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                    ytRegion === r.id
+                      ? 'starlight-btn font-semibold'
+                      : 'border border-sky-200/15 bg-[#071229]/60 text-slate-300 hover:border-sky-300/35 hover:text-sky-100'
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {ytLoading ? (
+            <MovieGridSkeleton count={6} />
+          ) : ytMovies.length === 0 ? (
+            <div className="glass-panel rounded-2xl py-14 text-center text-sm text-slate-400">
+              Không tìm thấy phim phù hợp với từ khóa này.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {ytMovies.map((m) => (
+                <YoutubeMovieCard key={m.videoId} movie={m} />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {activeTab === 'archive' && (
         <section className="space-y-6">

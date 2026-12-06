@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
+import { extractYoutubeId, getYoutubeThumbnails } from '@/lib/youtube';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/ui/ToastProvider';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -456,14 +457,35 @@ export default function AdminPage() {
           onChange={(e) => setForm({ ...form, backdropUrl: e.target.value })}
           className={inputClass}
         />
-        <input
-          required
-          type="url"
-          placeholder="Stream URL (.m3u8 hoặc .mp4)"
-          value={form.streamUrl}
-          onChange={(e) => setForm({ ...form, streamUrl: e.target.value })}
-          className={inputClass}
-        />
+        <div className="space-y-1">
+          <input
+            required
+            type="url"
+            placeholder="Stream URL (.m3u8, .mp4 hoặc link YouTube chính chủ)"
+            value={form.streamUrl}
+            onChange={(e) => {
+              const val = e.target.value;
+              const ytId = extractYoutubeId(val);
+              if (ytId) {
+                const thumbs = getYoutubeThumbnails(ytId);
+                setForm((prev) => ({
+                  ...prev,
+                  streamUrl: val,
+                  posterUrl: prev.posterUrl || thumbs.posterUrl,
+                  backdropUrl: prev.backdropUrl || thumbs.backdropUrl,
+                }));
+              } else {
+                setForm((prev) => ({ ...prev, streamUrl: val }));
+              }
+            }}
+            className={`w-full ${inputClass}`}
+          />
+          {extractYoutubeId(form.streamUrl) && (
+            <p className="text-[11px] font-medium text-emerald-300">
+              ✓ Đã nhận diện link YouTube Full HD (tự động điền Poster &amp; Backdrop nếu còn trống)
+            </p>
+          )}
+        </div>
         <input
           type="url"
           placeholder="Trailer YouTube URL (tùy chọn)"

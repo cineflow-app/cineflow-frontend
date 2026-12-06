@@ -147,6 +147,23 @@ export interface TmdbMovieDetail extends TmdbMovieSummary {
   trailerUrl: string | null;
   cast: { id: number; name: string; character: string; profileUrl: string | null }[];
   similar: TmdbMovieSummary[];
+  watchProviders?: { name: string; logoUrl: string | null }[];
+}
+
+export interface YoutubeMovieItem {
+  videoId: string;
+  title: string;
+  description: string;
+  channelTitle: string;
+  releaseYear: number;
+  durationLabel: string;
+  region: 'vn' | 'intl';
+  qualityLabel: string;
+  posterUrl: string;
+  backdropUrl: string;
+  embedUrl: string;
+  watchUrl: string;
+  tags: string[];
 }
 
 export type PreviewTarget =

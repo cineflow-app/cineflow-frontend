@@ -7,11 +7,13 @@ import {
   Compass,
   Film,
   Flame,
+  Globe2,
   RotateCcw,
   Search,
   SlidersHorizontal,
   Sparkles,
   TrendingUp,
+  Tv,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { getCached, setCached } from '@/lib/cache';
@@ -20,7 +22,11 @@ import { MovieCard } from '@/components/movie/MovieCard';
 import { HeroBillboard } from '@/components/movie/HeroBillboard';
 import { MovieRow } from '@/components/movie/MovieRow';
 import { QuickPreviewModal } from '@/components/movie/QuickPreviewModal';
-import { ArchiveMovieCard, TmdbMovieCard } from '@/components/movie/ExternalMovieCards';
+import {
+  ArchiveMovieCard,
+  TmdbMovieCard,
+  YoutubeMovieCard,
+} from '@/components/movie/ExternalMovieCards';
 import { InfiniteArchiveFeed } from '@/components/movie/InfiniteArchiveFeed';
 import { HeroSkeleton, MovieGridSkeleton } from '@/components/ui/Skeletons';
 import type {
@@ -30,6 +36,7 @@ import type {
   PreviewTarget,
   TmdbMovieSummary,
   WatchHistoryItem,
+  YoutubeMovieItem,
 } from '@/types';
 
 type SortOption = 'featured' | 'rating' | 'newest' | 'oldest' | 'title';
@@ -77,6 +84,12 @@ export function HomeClient({
         : getCached<TmdbMovieSummary[]>('tmdb:home') || [],
   );
   const [tmdbConfigured, setTmdbConfigured] = useState<boolean>(initialTmdbConfigured);
+  const [vnYoutubeMovies, setVnYoutubeMovies] = useState<YoutubeMovieItem[]>(
+    () => getCached<YoutubeMovieItem[]>('youtube:vn') || [],
+  );
+  const [intlYoutubeMovies, setIntlYoutubeMovies] = useState<YoutubeMovieItem[]>(
+    () => getCached<YoutubeMovieItem[]>('youtube:intl') || [],
+  );
 
   const [search, setSearch] = useState('');
   const [selectedGenre, setSelectedGenre] = useState('');
@@ -132,6 +145,25 @@ export function HomeClient({
       })
       .catch(() => {});
   }, [archiveRows.length]);
+
+  useEffect(() => {
+    if (vnYoutubeMovies.length === 0) {
+      void apiFetch<{ movies: YoutubeMovieItem[] }>('/api/catalog/youtube?region=vn&limit=10')
+        .then((d) => {
+          setVnYoutubeMovies(d.movies);
+          setCached('youtube:vn', d.movies, 300_000);
+        })
+        .catch(() => {});
+    }
+    if (intlYoutubeMovies.length === 0) {
+      void apiFetch<{ movies: YoutubeMovieItem[] }>('/api/catalog/youtube?region=intl&limit=10')
+        .then((d) => {
+          setIntlYoutubeMovies(d.movies);
+          setCached('youtube:intl', d.movies, 300_000);
+        })
+        .catch(() => {});
+    }
+  }, [vnYoutubeMovies.length, intlYoutubeMovies.length]);
 
   useEffect(() => {
     if (initialTmdbConfigured || tmdbMovies.length > 0) return;
@@ -403,6 +435,38 @@ export function HomeClient({
                     rank={idx + 1}
                     onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
                   />
+                </div>
+              ))}
+            </MovieRow>
+          )}
+
+          {vnYoutubeMovies.length > 0 && (
+            <MovieRow
+              title="Phim Việt Nam — Xem Full HD"
+              subtitle="Web-drama & phim Việt phát hành chính chủ công khai trên YouTube"
+              icon={<Tv className="h-5 w-5 text-emerald-300" />}
+              seeAllHref="/explore?tab=youtube&region=vn"
+              seeAllLabel="Xem thêm phim Việt →"
+            >
+              {vnYoutubeMovies.map((m) => (
+                <div key={m.videoId} className="w-64 shrink-0 snap-start sm:w-72">
+                  <YoutubeMovieCard movie={m} />
+                </div>
+              ))}
+            </MovieRow>
+          )}
+
+          {intlYoutubeMovies.length > 0 && (
+            <MovieRow
+              title="Phim Quốc Tế Mới — 4K / Full HD"
+              subtitle="Điện ảnh độc lập & hoạt hình 4K chính chủ xem Full miễn phí"
+              icon={<Globe2 className="h-5 w-5 text-sky-300" />}
+              seeAllHref="/explore?tab=youtube&region=intl"
+              seeAllLabel="Xem thêm Quốc tế →"
+            >
+              {intlYoutubeMovies.map((m) => (
+                <div key={m.videoId} className="w-64 shrink-0 snap-start sm:w-72">
+                  <YoutubeMovieCard movie={m} />
                 </div>
               ))}
             </MovieRow>

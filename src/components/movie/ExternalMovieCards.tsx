@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { Film, Info, Play, Star } from 'lucide-react';
+import { Film, Info, Play, Star, Tv } from 'lucide-react';
 import { SmartImage } from '@/components/ui/SmartImage';
-import type { ArchiveMovieItem, TmdbMovieSummary } from '@/types';
+import type { ArchiveMovieItem, TmdbMovieSummary, YoutubeMovieItem } from '@/types';
 
 const prefetchedStreams = new Set<string>();
 
@@ -129,10 +129,48 @@ export function TmdbMovieCard({
           {movie.title}
         </h3>
         <div className="flex items-center justify-between text-xs text-slate-400">
-          <span>{movie.releaseYear || 'Mới'}</span>
+          <span className="tabular-nums">{movie.releaseYear || 'Mới'}</span>
           <span className="text-sky-200/75">Trailer HD</span>
         </div>
       </button>
     </div>
+  );
+}
+
+export function YoutubeMovieCard({ movie }: { movie: YoutubeMovieItem }) {
+  const href = `/watch/youtube/${encodeURIComponent(movie.videoId)}`;
+
+  return (
+    <Link
+      href={href}
+      className="glass-panel group relative flex flex-col overflow-hidden rounded-2xl transition duration-300 hover:-translate-y-1.5 hover:border-sky-300/35 hover:shadow-[0_12px_36px_rgba(56,189,248,0.16)]"
+    >
+      <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
+        <SmartImage
+          src={movie.backdropUrl}
+          alt={movie.title}
+          fallbackSrc={movie.posterUrl || '/images/fallback-backdrop.svg'}
+          className="transition duration-500 group-hover:scale-105"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#040a1a] via-[#040a1a]/15 to-transparent opacity-85" />
+        <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full border border-emerald-300/30 bg-[#040a1a]/85 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-200 backdrop-blur-md">
+          <Tv className="h-3 w-3" />
+          {movie.qualityLabel}
+        </div>
+        <div className="starlight-btn absolute top-1/2 left-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full opacity-0 transition duration-300 group-hover:scale-105 group-hover:opacity-100">
+          <Play className="ml-0.5 h-5 w-5 fill-[#030a18] text-[#030a18]" />
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-1.5 p-3.5">
+        <h3 className="line-clamp-1 text-sm font-semibold text-slate-100 transition group-hover:text-sky-200">
+          {movie.title}
+        </h3>
+        <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
+          <span className="truncate text-sky-200/80">{movie.channelTitle}</span>
+          <span className="shrink-0 tabular-nums">{movie.releaseYear}</span>
+        </div>
+      </div>
+    </Link>
   );
 }
