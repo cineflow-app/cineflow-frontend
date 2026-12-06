@@ -46,7 +46,7 @@ export function MovieCard({
           </div>
         )}
 
-        <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full border border-sky-200/20 bg-[#040a1a]/80 px-2.5 py-0.5 text-xs font-semibold text-sky-200 backdrop-blur-md">
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full border border-sky-200/20 bg-[#040a1a]/80 px-2.5 py-0.5 text-xs font-semibold text-sky-200 tabular-nums backdrop-blur-md">
           <Star className="h-3 w-3 fill-sky-300 text-sky-300" />
           {movie.rating.toFixed(1)}
         </div>

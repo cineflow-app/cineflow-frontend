@@ -29,11 +29,13 @@ export function Navbar() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen((v) => !v);
+      } else if (e.key === 'Escape' && mobileOpen) {
+        setMobileOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [mobileOpen]);
 
   const handleLogout = async () => {
     await logout();
@@ -42,11 +44,13 @@ export function Navbar() {
     router.refresh();
   };
 
-  const navLinkClass = (href: string) =>
-    `flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-all ${
+  const navLinkClass = (href: string, mobile = false) =>
+    `flex items-center gap-2 rounded-full font-medium transition-all ${
+      mobile ? 'min-h-[44px] px-4 py-2.5 text-sm' : 'px-3.5 py-1.5 text-sm'
+    } ${
       pathname === href
-        ? 'bg-sky-300/15 text-sky-200 ring-1 ring-sky-300/30 shadow-[0_0_16px_rgba(125,211,252,0.18)]'
-        : 'text-slate-300 hover:bg-sky-200/5 hover:text-sky-100'
+        ? 'bg-sky-300/15 text-sky-200 ring-1 ring-sky-300/35 shadow-[0_0_16px_rgba(125,211,252,0.18)]'
+        : 'text-slate-300 hover:bg-sky-200/8 hover:text-sky-100'
     }`;
 
   return (
@@ -153,9 +157,10 @@ export function Navbar() {
 
           <button
             type="button"
-            aria-label="Mở menu điều hướng"
+            aria-label={mobileOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+            aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((v) => !v)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-200/15 bg-slate-900/60 text-sky-200 md:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-200/15 bg-slate-900/60 text-sky-200 transition hover:border-sky-300/40 md:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -164,14 +169,20 @@ export function Navbar() {
 
       {mobileOpen && (
         <div className="border-t border-sky-200/10 bg-[#050d21]/95 px-4 py-4 backdrop-blur-xl md:hidden">
-          <div className="flex flex-col gap-2">
-            <Link href="/" onClick={() => setMobileOpen(false)} className={navLinkClass('/')}>
+          <div className="flex flex-col gap-1.5">
+            <Link
+              href="/"
+              aria-current={pathname === '/' ? 'page' : undefined}
+              onClick={() => setMobileOpen(false)}
+              className={navLinkClass('/', true)}
+            >
               Trang chủ
             </Link>
             <Link
               href="/explore"
+              aria-current={pathname === '/explore' ? 'page' : undefined}
               onClick={() => setMobileOpen(false)}
-              className={navLinkClass('/explore')}
+              className={navLinkClass('/explore', true)}
             >
               <Compass className="h-4 w-4" />
               Khám phá
@@ -180,27 +191,39 @@ export function Navbar() {
               <>
                 <Link
                   href="/history"
+                  aria-current={pathname === '/history' ? 'page' : undefined}
                   onClick={() => setMobileOpen(false)}
-                  className={navLinkClass('/history')}
+                  className={navLinkClass('/history', true)}
                 >
                   <Clock className="h-4 w-4" />
                   Lịch sử xem
                 </Link>
                 <Link
                   href="/watchlist"
+                  aria-current={pathname === '/watchlist' ? 'page' : undefined}
                   onClick={() => setMobileOpen(false)}
-                  className={navLinkClass('/watchlist')}
+                  className={navLinkClass('/watchlist', true)}
                 >
                   <Bookmark className="h-4 w-4" />
                   Yêu thích
+                </Link>
+                <Link
+                  href="/account"
+                  aria-current={pathname === '/account' ? 'page' : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={navLinkClass('/account', true)}
+                >
+                  <UserIcon className="h-4 w-4" />
+                  Tài khoản ({user.name})
                 </Link>
               </>
             )}
             {user?.role === 'ADMIN' && (
               <Link
                 href="/admin"
+                aria-current={pathname === '/admin' ? 'page' : undefined}
                 onClick={() => setMobileOpen(false)}
-                className={navLinkClass('/admin')}
+                className={navLinkClass('/admin', true)}
               >
                 <Shield className="h-4 w-4" />
                 Quản trị
@@ -210,24 +233,24 @@ export function Navbar() {
               {user ? (
                 <button
                   onClick={handleLogout}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-sky-200/15 bg-sky-950/40 py-2 text-sm text-sky-100"
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-sky-200/15 bg-sky-950/40 py-2.5 text-sm font-medium text-sky-100 transition hover:border-sky-300/40"
                 >
                   <LogOut className="h-4 w-4" />
-                  Đăng xuất ({user.name})
+                  Đăng xuất
                 </button>
               ) : (
                 <div className="flex gap-2">
                   <Link
                     href="/login"
                     onClick={() => setMobileOpen(false)}
-                    className="flex-1 rounded-xl border border-sky-200/15 py-2 text-center text-sm text-slate-200"
+                    className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-sky-200/15 text-sm font-medium text-slate-200"
                   >
                     Đăng nhập
                   </Link>
                   <Link
                     href="/register"
                     onClick={() => setMobileOpen(false)}
-                    className="starlight-btn flex-1 rounded-xl py-2 text-center text-sm font-semibold"
+                    className="starlight-btn flex min-h-[44px] flex-1 items-center justify-center rounded-xl text-sm font-semibold"
                   >
                     Đăng ký
                   </Link>

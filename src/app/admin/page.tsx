@@ -19,6 +19,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/ui/ToastProvider';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SmartImage } from '@/components/ui/SmartImage';
+import { AdminAnalyticsDashboard } from '@/components/admin/AdminAnalyticsDashboard';
 import type { ArchiveMovieItem, Episode, Genre, Movie } from '@/types';
 
 const EMPTY_FORM = {
@@ -278,6 +279,9 @@ export default function AdminPage() {
           {error}
         </div>
       )}
+
+      {/* Real-time Neon DB Catalog Analytics Dashboard */}
+      <AdminAnalyticsDashboard movies={movies} genres={genres} />
 
       {/* Bulk Sync */}
       <div className="glass-panel space-y-4 rounded-2xl p-6">

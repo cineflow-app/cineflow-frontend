@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T21:31:00+07:00",
+  "title": "Design System: CineFlow Starlight Dark Mode",
+  "extensions": {
+    "colorMeta": {
+      "starlight-accent": {
+        "role": "primary",
+        "displayName": "Starlight Sky",
+        "canonical": "#7dd3fc",
+        "tonalRamp": ["#082f49", "#0c4a6e", "#0369a1", "#0284c7", "#0ea5e9", "#38bdf8", "#7dd3fc", "#e0f2fe"]
+      },
+      "midnight-canvas": {
+        "role": "neutral",
+        "displayName": "Night Canvas",
+        "canonical": "#030712",
+        "tonalRamp": ["#02050d", "#030712", "#050d21", "#0a162e", "#1e293b", "#475569", "#94a3b8", "#f1f5f9"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero Billboard titles with balanced wrapping." },
+      "headline": { "displayName": "Headline", "purpose": "Page titles and watch-room headings." },
+      "title": { "displayName": "Title", "purpose": "Movie row headers and dashboard section titles." },
+      "body": { "displayName": "Body", "purpose": "Synopses, reviews, and readable descriptions (62-72ch)." },
+      "label": { "displayName": "Label", "purpose": "Badges, ratings, genre chips, and control labels." }
+    },
+    "shadows": [
+      { "name": "hero-stage", "value": "0 24px 80px rgba(3, 10, 28, 0.88)", "purpose": "Grounds Hero Billboard above the starfield." },
+      { "name": "card-lift", "value": "0 12px 36px rgba(56, 189, 248, 0.16)", "purpose": "Hover elevation on interactive movie cards." },
+      { "name": "starlight-glow", "value": "0 0 24px rgba(125, 211, 252, 0.28)", "purpose": "Ambient glow on primary starlight-btn CTAs." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Smooth page entrance and modal reveals." },
+      { "name": "duration-fast", "value": "200ms", "purpose": "Hover states, focus rings, and pill toggles." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Starlight Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Single primary CTA per section (Watch Now, Sign Up, Create).",
+      "html": "<button class=\"ds-btn-primary\">Xem ngay</button>",
+      "css": ".ds-btn-primary { background: linear-gradient(135deg, #38bdf8 0%, #7dd3fc 52%, #bae6fd 100%); color: #030a18; padding: 10px 24px; border-radius: 9999px; font-weight: 700; font-size: 14px; border: none; box-shadow: 0 0 24px rgba(125, 211, 252, 0.28); transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: pointer; } .ds-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 0 34px rgba(125, 211, 252, 0.46); }"
+    },
+    {
+      "name": "Glass Surface Card",
+      "kind": "card",
+      "refersTo": "card-glass",
+      "description": "Translucent midnight panel used across cards, toolbars, and dashboards.",
+      "html": "<div class=\"ds-card-glass\"><strong>CineFlow</strong><p>Rạp phim dưới bầu trời sao</p></div>",
+      "css": ".ds-card-glass { background: linear-gradient(155deg, rgba(13, 28, 58, 0.68) 0%, rgba(7, 16, 36, 0.62) 100%); backdrop-filter: blur(18px); border: 1px solid rgba(186, 230, 253, 0.14); border-radius: 16px; padding: 16px; color: #f1f5f9; box-shadow: inset 0 1px 0 rgba(224, 242, 254, 0.08); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Midnight Observatory Cinema",
+    "overview": "CineFlow is designed as an intimate open-air cinema beneath a clear midnight sky. The interface stays deep, quiet, and low-glare so film posters, backdrops, and video streams command full visual focus, while soft ice-blue starlight highlights guide every interactive action without harsh neon glare.",
+    "keyCharacteristics": [
+      "Deep midnight-blue radial canvas (#030712 to #02050d) that reduces eye strain during night viewing.",
+      "Luminous ice-blue starlight accents (#7dd3fc / #38bdf8) reserved strictly for primary actions, active navigation, and focus indicators.",
+      "Translucent frosted glass panels (glass-panel) with delicate top hairline specular highlights.",
+      "Native Vietnamese typographic clarity powered by Be Vietnam Pro with tabular-nums for ratings, durations, and analytics."
+    ],
+    "rules": [
+      { "name": "The Starlight Restraint Rule", "body": "Luminous starlight-btn fills are limited to one primary call-to-action per section. Secondary controls always step down to translucent navy pills with hairline borders.", "section": "colors" },
+      { "name": "The Cinema Contrast Rule", "body": "Body copy over backdrops must always sit behind a multi-stop midnight gradient scrim so legibility stays >=4.5:1 regardless of poster brightness.", "section": "colors" },
+      { "name": "The Tabular Data Rule", "body": "Every rating, release year, duration, countdown, and dashboard metric must apply tabular-nums so numbers align cleanly and never jitter.", "section": "typography" },
+      { "name": "The Flat-at-Rest Rule", "body": "Movie cards remain flat at rest with only a 1px hairline border; elevation shadow and vertical lift appear strictly on pointer hover or keyboard focus.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use glass-panel and --cf-* CSS variables from src/app/globals.css so every new page matches the midnight observatory palette.",
+      "Do preserve 2:3 poster ratios and SmartImage fallbacks so grids never shift layout while loading.",
+      "Do apply tabular-nums to all ratings, durations, counts, and analytics numbers.",
+      "Do keep mobile controls single-row or collapsible with >=42px touch targets on primary actions."
+    ],
+    "donts": [
+      "Don't add heavy multi-layer blur-[120px+] background blobs that degrade GPU/RAM on low-spec devices.",
+      "Don't place un-scrimmed white text directly over bright movie posters or backdrops.",
+      "Don't use raw emoji icons where lucide-react vector icons belong.",
+      "Don't stack more than one primary starlight-btn in the same immediate action group."
+    ]
+  }
+}

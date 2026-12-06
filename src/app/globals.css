@@ -6,10 +6,30 @@
 
 :root {
   color-scheme: dark;
-  --night-bg: #030712;
-  --night-surface: rgba(10, 22, 46, 0.62);
-  --starlight: #bae6fd;
-  --sky-accent: #7dd3fc;
+  /* CineFlow Starlight Design System Tokens */
+  --cf-bg-deep: #02050d;
+  --cf-bg-night: #030712;
+  --cf-bg-elevated: #050d21;
+  --cf-surface: rgba(10, 22, 46, 0.68);
+  --cf-surface-hover: rgba(15, 33, 68, 0.78);
+  --cf-border: rgba(186, 230, 253, 0.14);
+  --cf-border-strong: rgba(125, 211, 252, 0.38);
+  --cf-accent: #7dd3fc;
+  --cf-accent-strong: #38bdf8;
+  --cf-accent-soft: #bae6fd;
+  --cf-text-primary: #f1f5f9;
+  --cf-text-secondary: #cbd5e1;
+  --cf-text-muted: #94a3b8;
+  --cf-radius-sm: 10px;
+  --cf-radius-md: 16px;
+  --cf-radius-lg: 24px;
+  --cf-radius-pill: 9999px;
+
+  /* Legacy aliases preserved for compatibility */
+  --night-bg: var(--cf-bg-night);
+  --night-surface: var(--cf-surface);
+  --starlight: var(--cf-accent-soft);
+  --sky-accent: var(--cf-accent);
 }
 
 html {
@@ -20,8 +40,24 @@ html {
 body {
   background: radial-gradient(ellipse at top, #0d2146 0%, #050c1e 48%, #02050d 100%);
   background-attachment: fixed;
-  color: #e2e8f0;
+  color: var(--cf-text-primary);
+  caret-color: var(--cf-accent);
   overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(56, 189, 248, 0.28);
+  color: #f0f9ff;
+}
+
+:focus-visible {
+  outline: 2px solid rgba(125, 211, 252, 0.78);
+  outline-offset: 2px;
+}
+
+h1,
+h2 {
+  text-wrap: balance;
 }
 
 /* Custom subtle starlight scrollbar */

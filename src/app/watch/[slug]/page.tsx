@@ -149,7 +149,7 @@ function WatchContent() {
 
         {/* Netflix-style Auto Next Episode Countdown */}
         {nextCountdown !== null && nextEpisode && (
-          <div className="glass-panel animate-fade-in absolute right-4 bottom-24 z-30 w-80 space-y-3 rounded-2xl border-sky-300/40 p-4 shadow-[0_16px_60px_rgba(0,0,0,0.85)]">
+          <div className="glass-panel animate-fade-in absolute inset-x-3 bottom-20 z-30 space-y-3 rounded-2xl border-sky-300/40 p-4 shadow-[0_16px_60px_rgba(0,0,0,0.85)] sm:inset-x-auto sm:right-4 sm:bottom-24 sm:w-80">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-[11px] font-semibold tracking-wider text-sky-300 uppercase">
@@ -193,24 +193,24 @@ function WatchContent() {
         )}
       </div>
 
-      <div className="glass-panel space-y-2 rounded-2xl p-6">
-        <h1 className="starlight-text text-2xl font-bold">
+      <div className="glass-panel space-y-2 rounded-2xl p-4 sm:p-6">
+        <h1 className="starlight-text text-xl font-bold sm:text-2xl">
           {movie.title}
           {currentEpisode && (
-            <span className="ml-2 text-base font-medium text-sky-200">
+            <span className="ml-2 text-sm font-medium text-sky-200 sm:text-base">
               — Mùa {currentEpisode.seasonNumber}, Tập {currentEpisode.episodeNumber}:{' '}
               {currentEpisode.title}
             </span>
           )}
         </h1>
-        <p className="text-sm leading-relaxed text-slate-300">
+        <p className="max-w-[72ch] text-sm leading-relaxed text-slate-300">
           {currentEpisode?.description || movie.description}
         </p>
       </div>
 
       {/* Episode Switcher for TV Series */}
       {episodes.length > 0 && (
-        <section className="glass-panel space-y-4 rounded-2xl p-6">
+        <section className="glass-panel space-y-4 rounded-2xl p-4 sm:p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold text-white">
             <ListVideo className="h-5 w-5 text-sky-300" />
             Danh sách tập ({episodes.length} tập)

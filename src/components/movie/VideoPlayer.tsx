@@ -97,6 +97,13 @@ export function VideoPlayer({
   const [subtitleUrl, setSubtitleUrl] = useState<string | null>(null);
   const [subtitleName, setSubtitleName] = useState<string | null>(null);
   const [bookmarks, setBookmarks] = useState<number[]>([]);
+  const [showProTools, setShowProTools] = useState<boolean>(false);
+
+  const activeProCount =
+    (picturePreset !== 'standard' ? 1 : 0) +
+    (sleepMinutes > 0 ? 1 : 0) +
+    (fillFrame ? 1 : 0) +
+    (subtitleName ? 1 : 0);
 
   const canSaveDbHistory = Boolean(isAuthenticated && movieId);
   const bookmarkStorageKey = `cineflow:bookmarks:${movieId || localStorageKey || streamUrl}`;
@@ -503,7 +510,7 @@ export function VideoPlayer({
             <button
               type="button"
               onClick={handleSkipIntro}
-              className="starlight-btn absolute right-5 bottom-16 z-20 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold shadow-xl"
+              className="starlight-btn absolute right-3 bottom-14 z-20 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold shadow-xl sm:right-5 sm:bottom-16 sm:px-4"
             >
               <SkipForward className="h-3.5 w-3.5" />
               Bỏ qua mở đầu
@@ -519,91 +526,139 @@ export function VideoPlayer({
         </div>
 
         {/* Pro Cinema Control Toolbar */}
-        <div className="glass-panel flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs text-slate-300">
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {/* Quick -10s / +10s */}
-            <div className="inline-flex items-center overflow-hidden rounded-full border border-sky-200/15 bg-[#040a1a]/80">
+        <div className="glass-panel space-y-2.5 rounded-xl px-3 py-2.5 text-xs text-slate-300 sm:px-3.5">
+          {/* Primary Row: Always visible & uncluttered on mobile */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              {/* Quick -10s / +10s */}
+              <div className="inline-flex min-h-[34px] items-center overflow-hidden rounded-full border border-sky-200/15 bg-[#040a1a]/80 tabular-nums">
+                <button
+                  type="button"
+                  onClick={() => seekBy(-10)}
+                  title="Tua lùi 10 giây"
+                  className="inline-flex h-full items-center gap-1 px-2.5 py-1.5 text-sky-100 transition hover:bg-sky-300/15"
+                >
+                  <Rewind className="h-3.5 w-3.5 text-sky-300" />
+                  -10s
+                </button>
+                <span className="h-3.5 w-px bg-sky-200/15" />
+                <button
+                  type="button"
+                  onClick={() => seekBy(10)}
+                  title="Tua tới 10 giây"
+                  className="inline-flex h-full items-center gap-1 px-2.5 py-1.5 text-sky-100 transition hover:bg-sky-300/15"
+                >
+                  +10s
+                  <FastForward className="h-3.5 w-3.5 text-sky-300" />
+                </button>
+              </div>
+
+              {/* HLS Quality Selector (Full HD 1080p Unlocked) */}
+              {levels.length > 1 && (
+                <label className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-sky-100">
+                  <Settings2 className="h-3.5 w-3.5 text-sky-300" />
+                  <select
+                    aria-label="Chọn độ phân giải HLS"
+                    value={currentLevel}
+                    onChange={(e) => handleQualityChange(Number(e.target.value))}
+                    className="bg-transparent text-xs outline-none"
+                  >
+                    <option value={-1} className="bg-[#040a1a]">
+                      Auto (Full HD)
+                    </option>
+                    {levels.map((lvl) => (
+                      <option key={lvl.index} value={lvl.index} className="bg-[#040a1a]">
+                        {lvl.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {/* Archive Multi-Quality Selector */}
+              {levels.length <= 1 && qualitySources.length > 1 && (
+                <label className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-sky-100">
+                  <Settings2 className="h-3.5 w-3.5 text-sky-300" />
+                  <select
+                    aria-label="Chọn phiên bản chất lượng"
+                    value={activeStreamUrl}
+                    onChange={(e) => handleArchiveSourceChange(e.target.value)}
+                    className="bg-transparent text-xs outline-none"
+                  >
+                    {qualitySources.map((src) => (
+                      <option key={src.url} value={src.url} className="bg-[#040a1a]">
+                        {src.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {/* Playback Speed */}
+              <label className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-sky-100 tabular-nums">
+                <Gauge className="h-3.5 w-3.5 text-sky-300" />
+                <select
+                  aria-label="Tốc độ phát"
+                  value={playbackRate}
+                  onChange={(e) => setPlaybackRate(Number(e.target.value))}
+                  className="bg-transparent text-xs outline-none"
+                >
+                  {SPEED_OPTIONS.map((sp) => (
+                    <option key={sp} value={sp} className="bg-[#040a1a]">
+                      {sp === 1 ? '1x' : `${sp}x`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {/* Theater Mode */}
               <button
                 type="button"
-                onClick={() => seekBy(-10)}
-                title="Tua lùi 10 giây"
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-sky-100 transition hover:bg-sky-300/15"
+                onClick={() => setTheaterMode((v) => !v)}
+                className={`inline-flex min-h-[34px] items-center gap-1 rounded-full border px-2.5 py-1 transition ${
+                  theaterMode
+                    ? 'border-sky-300/50 bg-sky-300/20 text-sky-100'
+                    : 'border-sky-200/15 bg-[#040a1a]/80 text-slate-300 hover:border-sky-300/40'
+                }`}
               >
-                <Rewind className="h-3.5 w-3.5 text-sky-300" />
-                -10s
+                {theaterMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                {theaterMode ? 'Bật đèn' : 'Tắt đèn'}
               </button>
-              <span className="h-3.5 w-px bg-sky-200/15" />
+
+              {/* Mobile-only toggle for Secondary Pro Controls */}
               <button
                 type="button"
-                onClick={() => seekBy(10)}
-                title="Tua tới 10 giây"
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-sky-100 transition hover:bg-sky-300/15"
+                onClick={() => setShowProTools((v) => !v)}
+                aria-expanded={showProTools}
+                className={`inline-flex min-h-[34px] items-center gap-1 rounded-full border px-2.5 py-1 transition md:hidden ${
+                  showProTools || activeProCount > 0
+                    ? 'border-sky-300/45 bg-sky-300/15 text-sky-200'
+                    : 'border-sky-200/15 bg-[#040a1a]/80 text-slate-300'
+                }`}
               >
-                +10s
-                <FastForward className="h-3.5 w-3.5 text-sky-300" />
+                <Sparkles className="h-3.5 w-3.5 text-sky-300" />
+                Tiện ích
+                {activeProCount > 0 && (
+                  <span className="ml-0.5 rounded-full bg-sky-300/25 px-1.5 text-[10px] font-bold text-sky-100 tabular-nums">
+                    {activeProCount}
+                  </span>
+                )}
               </button>
             </div>
 
-            {/* HLS Quality Selector (Full HD 1080p Unlocked) */}
-            {levels.length > 1 && (
-              <label className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-sky-100">
-                <Settings2 className="h-3.5 w-3.5 text-sky-300" />
-                <select
-                  aria-label="Chọn độ phân giải HLS"
-                  value={currentLevel}
-                  onChange={(e) => handleQualityChange(Number(e.target.value))}
-                  className="bg-transparent text-xs outline-none"
-                >
-                  <option value={-1} className="bg-[#040a1a]">
-                    Auto (Ưu tiên Full HD)
-                  </option>
-                  {levels.map((lvl) => (
-                    <option key={lvl.index} value={lvl.index} className="bg-[#040a1a]">
-                      {lvl.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+            <span className="rounded-full border border-sky-200/15 bg-sky-300/10 px-2.5 py-1 font-mono text-[11px] text-sky-200">
+              {sourceLabel || (activeStreamUrl.includes('.m3u8') ? 'HLS HD' : 'MP4')}
+            </span>
+          </div>
 
-            {/* Archive Multi-Quality Selector */}
-            {levels.length <= 1 && qualitySources.length > 1 && (
-              <label className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-sky-100">
-                <Settings2 className="h-3.5 w-3.5 text-sky-300" />
-                <select
-                  aria-label="Chọn phiên bản chất lượng"
-                  value={activeStreamUrl}
-                  onChange={(e) => handleArchiveSourceChange(e.target.value)}
-                  className="bg-transparent text-xs outline-none"
-                >
-                  {qualitySources.map((src) => (
-                    <option key={src.url} value={src.url} className="bg-[#040a1a]">
-                      {src.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-
-            {/* Playback Speed */}
-            <label className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-sky-100">
-              <Gauge className="h-3.5 w-3.5 text-sky-300" />
-              <select
-                aria-label="Tốc độ phát"
-                value={playbackRate}
-                onChange={(e) => setPlaybackRate(Number(e.target.value))}
-                className="bg-transparent text-xs outline-none"
-              >
-                {SPEED_OPTIONS.map((sp) => (
-                  <option key={sp} value={sp} className="bg-[#040a1a]">
-                    {sp === 1 ? '1x' : `${sp}x`}
-                  </option>
-                ))}
-              </select>
-            </label>
-
+          {/* Secondary Pro Controls: Always visible on md+, collapsible on mobile */}
+          <div
+            className={`${
+              showProTools ? 'flex' : 'hidden md:flex'
+            } flex-wrap items-center gap-1.5 border-t border-sky-200/10 pt-2.5 sm:gap-2`}
+          >
             {/* Picture Enhancer Preset */}
-            <label className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-sky-100">
+            <label className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-sky-100">
               <Sparkles className="h-3.5 w-3.5 text-sky-300" />
               <select
                 aria-label="Chế độ màu hình ảnh"
@@ -624,7 +679,7 @@ export function VideoPlayer({
             </label>
 
             {/* Sleep Timer */}
-            <label className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-sky-100">
+            <label className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-sky-100">
               <Moon className="h-3.5 w-3.5 text-sky-300" />
               <select
                 aria-label="Hẹn giờ tắt"
@@ -658,7 +713,7 @@ export function VideoPlayer({
                 setFillFrame((v) => !v);
                 flashOsd(!fillFrame ? 'Tỉ lệ: Lấp đầy khung' : 'Tỉ lệ: Vừa khung gốc');
               }}
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 transition ${
+              className={`inline-flex min-h-[34px] items-center gap-1 rounded-full border px-2.5 py-1 transition ${
                 fillFrame
                   ? 'border-sky-300/45 bg-sky-300/15 text-sky-200'
                   : 'border-sky-200/15 bg-[#040a1a]/80 text-slate-300 hover:border-sky-300/40'
@@ -680,7 +735,7 @@ export function VideoPlayer({
             <button
               type="button"
               onClick={() => subtitleInputRef.current?.click()}
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 transition ${
+              className={`inline-flex min-h-[34px] items-center gap-1 rounded-full border px-2.5 py-1 transition ${
                 subtitleName
                   ? 'border-sky-300/45 bg-sky-300/15 text-sky-200'
                   : 'border-sky-200/15 bg-[#040a1a]/80 text-slate-300 hover:border-sky-300/40'
@@ -695,7 +750,7 @@ export function VideoPlayer({
               type="button"
               onClick={handleAddBookmark}
               title="Đánh dấu khoảnh khắc hiện tại"
-              className="inline-flex items-center gap-1 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-slate-300 transition hover:border-sky-300/40 hover:text-sky-100"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-slate-300 transition hover:border-sky-300/40 hover:text-sky-100"
             >
               <BookmarkPlus className="h-3.5 w-3.5 text-sky-300" />
               Đánh dấu
@@ -706,30 +761,12 @@ export function VideoPlayer({
               type="button"
               onClick={handlePiP}
               title="Thu nhỏ góc màn hình (PiP)"
-              className="inline-flex items-center gap-1 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-slate-300 transition hover:border-sky-300/40 hover:text-sky-100"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-sky-200/15 bg-[#040a1a]/80 px-2.5 py-1 text-slate-300 transition hover:border-sky-300/40 hover:text-sky-100"
             >
               <PictureInPicture2 className="h-3.5 w-3.5" />
               PiP
             </button>
-
-            {/* Theater Mode */}
-            <button
-              type="button"
-              onClick={() => setTheaterMode((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 transition ${
-                theaterMode
-                  ? 'border-sky-300/50 bg-sky-300/20 text-sky-100'
-                  : 'border-sky-200/15 bg-[#040a1a]/80 text-slate-300 hover:border-sky-300/40'
-              }`}
-            >
-              {theaterMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-              {theaterMode ? 'Bật đèn' : 'Tắt đèn'}
-            </button>
           </div>
-
-          <span className="rounded-full border border-sky-200/15 bg-sky-300/10 px-2.5 py-0.5 font-mono text-[11px] text-sky-200">
-            {sourceLabel || (activeStreamUrl.includes('.m3u8') ? 'HLS HD' : 'MP4')}
-          </span>
         </div>
 
         {/* Saved Scene Bookmarks */}

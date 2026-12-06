@@ -58,7 +58,7 @@ export function MovieRow({
               type="button"
               onClick={() => scrollByAmount('left')}
               aria-label={`Cuộn trái ${title}`}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-sky-200/15 bg-[#071229]/80 text-sky-200 transition hover:border-sky-300/45 hover:bg-sky-950/80"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-sky-200/15 bg-[#071229]/80 text-sky-200 transition hover:border-sky-300/45 hover:bg-sky-950/80"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -66,7 +66,7 @@ export function MovieRow({
               type="button"
               onClick={() => scrollByAmount('right')}
               aria-label={`Cuộn phải ${title}`}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-sky-200/15 bg-[#071229]/80 text-sky-200 transition hover:border-sky-300/45 hover:bg-sky-950/80"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-sky-200/15 bg-[#071229]/80 text-sky-200 transition hover:border-sky-300/45 hover:bg-sky-950/80"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
