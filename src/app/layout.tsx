@@ -4,6 +4,7 @@ import { AuthProvider } from '@/hooks/useAuth';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import { WakeupBanner } from '@/components/ui/WakeupBanner';
 import { BackToTop } from '@/components/ui/BackToTop';
+import { AiChatWidget } from '@/components/ai/AiChatWidget';
 import { Navbar } from '@/components/layout/Navbar';
 import { StarfieldBackground } from '@/components/layout/StarfieldBackground';
 import './globals.css';
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </p>
             </footer>
             <BackToTop />
+            <AiChatWidget />
           </ToastProvider>
         </AuthProvider>
       </body>
