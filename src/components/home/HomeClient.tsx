@@ -206,7 +206,7 @@ export function HomeClient({
 
     const controller = new AbortController();
     const params = new URLSearchParams();
-    params.set('limit', '60');
+    params.set('limit', '120');
     if (search.trim()) params.set('q', search.trim());
     if (selectedGenre) params.set('genre', selectedGenre);
     if (sort !== 'featured') params.set('sort', sort);

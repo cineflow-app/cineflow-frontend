@@ -75,7 +75,7 @@ export default function AdminPage() {
 
   const loadData = async () => {
     const [mRes, gRes] = await Promise.all([
-      apiFetch<{ movies: Movie[] }>('/api/movies?limit=100'),
+      apiFetch<{ movies: Movie[] }>('/api/movies?limit=150'),
       apiFetch<{ genres: Genre[] }>('/api/movies/genres'),
     ]);
     setMovies(mRes.movies);

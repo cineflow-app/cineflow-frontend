@@ -18,7 +18,7 @@ async function fetchBackendServer<T>(path: string, revalidateSeconds = 60): Prom
 
 export async function getHomeInitialData() {
   const [moviesRes, genresRes, archiveRowsRes, tmdbRes] = await Promise.all([
-    fetchBackendServer<{ movies: Movie[] }>('/api/movies?limit=100', 60),
+    fetchBackendServer<{ movies: Movie[] }>('/api/movies?limit=150', 60),
     fetchBackendServer<{ genres: Genre[] }>('/api/movies/genres', 120),
     fetchBackendServer<{ rows: ArchiveHomeRow[]; totalAvailable: number }>(
       '/api/catalog/archive/home-rows',
