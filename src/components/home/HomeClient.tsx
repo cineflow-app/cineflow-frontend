@@ -99,19 +99,15 @@ export function HomeClient({
         ? initialTmdbMovies
         : getCached<TmdbMovieSummary[]>('tmdb:home') || [],
   );
-  const [tmdbConfigured, setTmdbConfigured] = useState<boolean>(initialTmdbConfigured);
-  const [tmdbNowPlaying, setTmdbNowPlaying] = useState<TmdbMovieSummary[]>(
-    () => getCached<TmdbMovieSummary[]>('tmdb:now_playing') || [],
-  );
-  const [tmdbVietnam, setTmdbVietnam] = useState<TmdbMovieSummary[]>(
-    () => getCached<TmdbMovieSummary[]>('tmdb:vietnam') || [],
-  );
   const [vnYoutubeMovies, setVnYoutubeMovies] = useState<YoutubeMovieItem[]>(
     () => getCached<YoutubeMovieItem[]>('youtube:vn') || [],
   );
   const [intlYoutubeMovies, setIntlYoutubeMovies] = useState<YoutubeMovieItem[]>(
     () => getCached<YoutubeMovieItem[]>('youtube:intl') || [],
   );
+  void initialTmdbConfigured;
+  void tmdbMovies;
+  void setTmdbMovies;
 
   const [search, setSearch] = useState('');
   const [selectedGenre, setSelectedGenre] = useState('');
@@ -189,46 +185,8 @@ export function HomeClient({
   }, [vnYoutubeMovies.length, intlYoutubeMovies.length]);
 
   useEffect(() => {
-    if (tmdbMovies.length === 0) {
-      void apiFetch<{ configured: boolean; movies: TmdbMovieSummary[] }>(
-        '/api/catalog/tmdb/discover?category=trending',
-      )
-        .then((d) => {
-          setTmdbConfigured(d.configured);
-          if (d.configured) {
-            setTmdbMovies(d.movies.slice(0, 18));
-            setCached('tmdb:home', d.movies.slice(0, 18), 300_000);
-          }
-        })
-        .catch(() => {});
-    }
-    if (tmdbNowPlaying.length === 0) {
-      void apiFetch<{ configured: boolean; movies: TmdbMovieSummary[] }>(
-        '/api/catalog/tmdb/discover?category=now_playing',
-      )
-        .then((d) => {
-          if (d.configured) {
-            setTmdbConfigured(true);
-            setTmdbNowPlaying(d.movies.slice(0, 18));
-            setCached('tmdb:now_playing', d.movies.slice(0, 18), 300_000);
-          }
-        })
-        .catch(() => {});
-    }
-    if (tmdbVietnam.length === 0) {
-      void apiFetch<{ configured: boolean; movies: TmdbMovieSummary[] }>(
-        '/api/catalog/tmdb/discover?category=vietnam',
-      )
-        .then((d) => {
-          if (d.configured) {
-            setTmdbConfigured(true);
-            setTmdbVietnam(d.movies.slice(0, 18));
-            setCached('tmdb:vietnam', d.movies.slice(0, 18), 300_000);
-          }
-        })
-        .catch(() => {});
-    }
-  }, [tmdbMovies.length, tmdbNowPlaying.length, tmdbVietnam.length]);
+    // Homepage is 100% full-length playable movies (TMDB trailers live in /explore?tab=tmdb)
+  }, []);
 
   useEffect(() => {
     // If SSR already provided fresh unfiltered movies, skip redundant initial client fetch
@@ -310,15 +268,15 @@ export function HomeClient({
 
   const orderedSectionKeys = useMemo(() => {
     if (sectionOrder === 'vn_first') {
-      return ['continue', 'vn', 'tmdb_vn', 'genres', 'top', 'intl', 'tmdb', 'tmdb_now'] as const;
+      return ['continue', 'vn', 'genres', 'top', 'intl'] as const;
     }
     if (sectionOrder === 'intl_first') {
-      return ['continue', 'tmdb', 'tmdb_now', 'intl', 'top', 'vn', 'tmdb_vn', 'genres'] as const;
+      return ['continue', 'intl', 'top', 'vn', 'genres'] as const;
     }
     if (sectionOrder === 'genres_count' || sectionOrder === 'genres_az') {
-      return ['continue', 'genres', 'top', 'tmdb', 'tmdb_now', 'vn', 'tmdb_vn', 'intl'] as const;
+      return ['continue', 'genres', 'top', 'vn', 'intl'] as const;
     }
-    return ['continue', 'top', 'tmdb', 'tmdb_now', 'tmdb_vn', 'vn', 'intl', 'genres'] as const;
+    return ['continue', 'top', 'vn', 'intl', 'genres'] as const;
   }, [sectionOrder]);
 
   const resetFilters = () => {
@@ -386,7 +344,7 @@ export function HomeClient({
             >
               <option value="default">Hạng mục: Đề xuất mặc định</option>
               <option value="vn_first">Hạng mục: Ưu tiên Phim Việt Nam</option>
-              <option value="intl_first">Hạng mục: Ưu tiên Quốc tế &amp; TMDB</option>
+              <option value="intl_first">Hạng mục: Ưu tiên Quốc tế Full HD</option>
               <option value="genres_count">Hạng mục: Thể loại nhiều phim nhất</option>
               <option value="genres_az">Hạng mục: Thể loại A → Z</option>
             </select>
@@ -574,99 +532,6 @@ export function HomeClient({
                     </div>
                   ))}
                 </MovieRow>
-              );
-            }
-
-            if (sectionKey === 'tmdb_now' && tmdbNowPlaying.length > 0) {
-              return (
-                <MovieRow
-                  key="tmdb_now"
-                  title="Đang Chiếu Rạp Mới Nhất (2025–2026)"
-                  subtitle="Cập nhật phim chiếu rạp hiện hành kèm Trailer HD & dàn diễn viên"
-                  icon={<Film className="h-5 w-5 text-sky-300" />}
-                  seeAllHref="/explore?tab=tmdb"
-                  seeAllLabel="Xem thêm TMDB →"
-                >
-                  {tmdbNowPlaying.map((m) => (
-                    <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
-                      <TmdbMovieCard
-                        movie={m}
-                        onPreview={(movie) => setPreviewTarget({ kind: 'tmdb', movie })}
-                      />
-                    </div>
-                  ))}
-                </MovieRow>
-              );
-            }
-
-            if (sectionKey === 'tmdb_vn' && tmdbVietnam.length > 0) {
-              return (
-                <MovieRow
-                  key="tmdb_vn"
-                  title="Phim Chiếu Rạp Việt Nam Mới (2025–2026)"
-                  subtitle="Tuyển chọn phim điện ảnh Việt Nam mới nhất kèm Trailer chính thức"
-                  icon={<Sparkles className="h-5 w-5 text-emerald-300" />}
-                  seeAllHref="/explore?tab=tmdb"
-                  seeAllLabel="Xem tất cả phim Việt →"
-                >
-                  {tmdbVietnam.map((m) => (
-                    <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
-                      <TmdbMovieCard
-                        movie={m}
-                        onPreview={(movie) => setPreviewTarget({ kind: 'tmdb', movie })}
-                      />
-                    </div>
-                  ))}
-                </MovieRow>
-              );
-            }
-
-            if (sectionKey === 'tmdb') {
-              return tmdbConfigured && tmdbMovies.length > 0 ? (
-                <MovieRow
-                  key="tmdb"
-                  title="Thịnh Hành Toàn Cầu (TMDB 2025–2026)"
-                  subtitle="Cập nhật phim chiếu rạp mới nhất kèm Trailer chính thức & dàn diễn viên"
-                  icon={<TrendingUp className="h-5 w-5 text-sky-300" />}
-                  seeAllHref="/explore?tab=tmdb"
-                  seeAllLabel="Xem kho TMDB →"
-                >
-                  {tmdbMovies.map((m) => (
-                    <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
-                      <TmdbMovieCard
-                        movie={m}
-                        onPreview={(movie) => setPreviewTarget({ kind: 'tmdb', movie })}
-                      />
-                    </div>
-                  ))}
-                </MovieRow>
-              ) : (
-                <section
-                  key="tmdb-banner"
-                  className="glass-panel flex flex-col items-start justify-between gap-4 rounded-2xl p-6 sm:flex-row sm:items-center"
-                >
-                  <div className="space-y-1">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      Kho phim miễn phí bản quyền công cộng
-                    </span>
-                    <h3 className="text-lg font-bold text-white">
-                      {archiveTotalAvailable > 0
-                        ? `Khám phá hơn ${archiveTotalAvailable.toLocaleString('vi-VN')} bộ phim Full miễn phí`
-                        : 'Khám phá hàng chục nghìn bộ phim Full miễn phí'}
-                    </h3>
-                    <p className="text-xs text-slate-400">
-                      Tìm kiếm tức thì theo tên phim hoặc duyệt theo từng thể loại tại trang Khám phá.
-                    </p>
-                  </div>
-                  <Link
-                    href="/explore"
-                    className="starlight-btn inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold"
-                  >
-                    <Compass className="h-4 w-4" />
-                    Mở trang Khám phá
-                  </Link>
-                </section>
               );
             }
 
