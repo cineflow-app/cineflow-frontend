@@ -157,7 +157,7 @@ export interface YoutubeMovieItem {
   channelTitle: string;
   releaseYear: number;
   durationLabel: string;
-  region: 'vn' | 'intl';
+  region: 'vn' | 'intl' | 'anime';
   qualityLabel: string;
   posterUrl: string;
   backdropUrl: string;

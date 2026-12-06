@@ -52,6 +52,7 @@ type SortOption =
 
 type SectionOrderOption =
   | 'default'
+  | 'anime_first'
   | 'vn_first'
   | 'intl_first'
   | 'genres_count'
@@ -104,6 +105,9 @@ export function HomeClient({
   );
   const [intlYoutubeMovies, setIntlYoutubeMovies] = useState<YoutubeMovieItem[]>(
     () => getCached<YoutubeMovieItem[]>('youtube:intl') || [],
+  );
+  const [animeYoutubeMovies, setAnimeYoutubeMovies] = useState<YoutubeMovieItem[]>(
+    () => getCached<YoutubeMovieItem[]>('youtube:anime') || [],
   );
   void initialTmdbConfigured;
   void tmdbMovies;
@@ -175,14 +179,22 @@ export function HomeClient({
         .catch(() => {});
     }
     if (intlYoutubeMovies.length === 0) {
-      void apiFetch<{ movies: YoutubeMovieItem[] }>('/api/catalog/youtube?region=intl&limit=10')
+      void apiFetch<{ movies: YoutubeMovieItem[] }>('/api/catalog/youtube?region=intl&limit=12')
         .then((d) => {
           setIntlYoutubeMovies(d.movies);
           setCached('youtube:intl', d.movies, 300_000);
         })
         .catch(() => {});
     }
-  }, [vnYoutubeMovies.length, intlYoutubeMovies.length]);
+    if (animeYoutubeMovies.length === 0) {
+      void apiFetch<{ movies: YoutubeMovieItem[] }>('/api/catalog/youtube?region=anime&limit=18')
+        .then((d) => {
+          setAnimeYoutubeMovies(d.movies);
+          setCached('youtube:anime', d.movies, 300_000);
+        })
+        .catch(() => {});
+    }
+  }, [vnYoutubeMovies.length, intlYoutubeMovies.length, animeYoutubeMovies.length]);
 
   useEffect(() => {
     // Homepage is 100% full-length playable movies (TMDB trailers live in /explore?tab=tmdb)
@@ -267,16 +279,19 @@ export function HomeClient({
   }, [genres, movies, sectionOrder]);
 
   const orderedSectionKeys = useMemo(() => {
+    if (sectionOrder === 'anime_first') {
+      return ['continue', 'anime', 'top', 'vn', 'intl', 'genres'] as const;
+    }
     if (sectionOrder === 'vn_first') {
-      return ['continue', 'vn', 'genres', 'top', 'intl'] as const;
+      return ['continue', 'vn', 'anime', 'genres', 'top', 'intl'] as const;
     }
     if (sectionOrder === 'intl_first') {
-      return ['continue', 'intl', 'top', 'vn', 'genres'] as const;
+      return ['continue', 'intl', 'top', 'anime', 'vn', 'genres'] as const;
     }
     if (sectionOrder === 'genres_count' || sectionOrder === 'genres_az') {
-      return ['continue', 'genres', 'top', 'vn', 'intl'] as const;
+      return ['continue', 'genres', 'anime', 'top', 'vn', 'intl'] as const;
     }
-    return ['continue', 'top', 'vn', 'intl', 'genres'] as const;
+    return ['continue', 'top', 'anime', 'vn', 'intl', 'genres'] as const;
   }, [sectionOrder]);
 
   const resetFilters = () => {
@@ -343,6 +358,7 @@ export function HomeClient({
               className="rounded-full border border-sky-200/15 bg-[#050d21]/85 px-3.5 py-2 text-xs text-sky-100 outline-none focus:border-sky-300/60"
             >
               <option value="default">Hạng mục: Đề xuất mặc định</option>
+              <option value="anime_first">Hạng mục: Ưu tiên Anime Vietsub</option>
               <option value="vn_first">Hạng mục: Ưu tiên Phim Việt Nam</option>
               <option value="intl_first">Hạng mục: Ưu tiên Quốc tế Full HD</option>
               <option value="genres_count">Hạng mục: Thể loại nhiều phim nhất</option>
@@ -491,6 +507,25 @@ export function HomeClient({
                         rank={idx + 1}
                         onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
                       />
+                    </div>
+                  ))}
+                </MovieRow>
+              );
+            }
+
+            if (sectionKey === 'anime' && animeYoutubeMovies.length > 0) {
+              return (
+                <MovieRow
+                  key="anime"
+                  title="Anime Vietsub — Xem Full HD"
+                  subtitle="Anime bản quyền 2025–2026 phát trọn tập từ Ani-One Việt Nam, Muse Việt Nam & Muse Asia"
+                  icon={<Sparkles className="h-5 w-5 text-indigo-300" />}
+                  seeAllHref="/explore?tab=youtube&region=anime"
+                  seeAllLabel="Xem tất cả Anime →"
+                >
+                  {animeYoutubeMovies.map((m) => (
+                    <div key={m.videoId} className="w-64 shrink-0 snap-start sm:w-72">
+                      <YoutubeMovieCard movie={m} />
                     </div>
                   ))}
                 </MovieRow>
