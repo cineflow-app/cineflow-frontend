@@ -39,7 +39,23 @@ import type {
   YoutubeMovieItem,
 } from '@/types';
 
-type SortOption = 'featured' | 'rating' | 'newest' | 'oldest' | 'title';
+type SortOption =
+  | 'featured'
+  | 'rating'
+  | 'rating_asc'
+  | 'newest'
+  | 'oldest'
+  | 'duration_desc'
+  | 'duration_asc'
+  | 'title'
+  | 'title_desc';
+
+type SectionOrderOption =
+  | 'default'
+  | 'vn_first'
+  | 'intl_first'
+  | 'genres_count'
+  | 'genres_az';
 
 interface HomeClientProps {
   initialMovies: Movie[];
@@ -94,6 +110,7 @@ export function HomeClient({
   const [search, setSearch] = useState('');
   const [selectedGenre, setSelectedGenre] = useState('');
   const [sort, setSort] = useState<SortOption>('featured');
+  const [sectionOrder, setSectionOrder] = useState<SectionOrderOption>('default');
   const [minRating, setMinRating] = useState('');
   const [loading, setLoading] = useState(
     () => !hasServerData && !getCached<Movie[]>('movies:home'),
@@ -239,18 +256,40 @@ export function HomeClient({
   );
 
   const genreRows = useMemo(() => {
-    return genres
+    const rows = genres
       .map((g) => ({
         genre: g,
         items: movies.filter((m) => m.genres.some((mg) => mg.slug === g.slug)),
       }))
       .filter((row) => row.items.length > 0);
-  }, [genres, movies]);
+
+    if (sectionOrder === 'genres_count') {
+      return [...rows].sort((a, b) => b.items.length - a.items.length);
+    }
+    if (sectionOrder === 'genres_az') {
+      return [...rows].sort((a, b) => a.genre.name.localeCompare(b.genre.name, 'vi'));
+    }
+    return rows;
+  }, [genres, movies, sectionOrder]);
+
+  const orderedSectionKeys = useMemo(() => {
+    if (sectionOrder === 'vn_first') {
+      return ['continue', 'vn', 'genres', 'top', 'intl', 'tmdb', 'archive'] as const;
+    }
+    if (sectionOrder === 'intl_first') {
+      return ['continue', 'intl', 'tmdb', 'top', 'vn', 'archive', 'genres'] as const;
+    }
+    if (sectionOrder === 'genres_count' || sectionOrder === 'genres_az') {
+      return ['continue', 'genres', 'top', 'vn', 'intl', 'tmdb', 'archive'] as const;
+    }
+    return ['continue', 'top', 'vn', 'intl', 'archive', 'tmdb', 'genres'] as const;
+  }, [sectionOrder]);
 
   const resetFilters = () => {
     setSearch('');
     setSelectedGenre('');
     setSort('featured');
+    setSectionOrder('default');
     setMinRating('');
   };
 
@@ -292,11 +331,28 @@ export function HomeClient({
               onChange={(e) => setSort(e.target.value as SortOption)}
               className="rounded-full border border-sky-200/15 bg-[#050d21]/85 px-3.5 py-2 text-xs text-sky-100 outline-none focus:border-sky-300/60"
             >
-              <option value="featured">Nổi bật nhất</option>
-              <option value="rating">Điểm đánh giá cao</option>
-              <option value="newest">Mới phát hành</option>
-              <option value="oldest">Kinh điển lâu năm</option>
-              <option value="title">Tên A → Z</option>
+              <option value="featured">Phim: Nổi bật nhất</option>
+              <option value="newest">Phim: Mới phát hành</option>
+              <option value="oldest">Phim: Kinh điển lâu năm</option>
+              <option value="rating">Phim: Điểm ★ cao → thấp</option>
+              <option value="rating_asc">Phim: Điểm ★ thấp → cao</option>
+              <option value="duration_desc">Phim: Dài nhất (Trọn bộ)</option>
+              <option value="duration_asc">Phim: Ngắn → Dài</option>
+              <option value="title">Phim: Tên A → Z</option>
+              <option value="title_desc">Phim: Tên Z → A</option>
+            </select>
+
+            <select
+              aria-label="Sắp xếp thứ tự các hạng mục"
+              value={sectionOrder}
+              onChange={(e) => setSectionOrder(e.target.value as SectionOrderOption)}
+              className="rounded-full border border-sky-200/15 bg-[#050d21]/85 px-3.5 py-2 text-xs text-sky-100 outline-none focus:border-sky-300/60"
+            >
+              <option value="default">Hạng mục: Đề xuất mặc định</option>
+              <option value="vn_first">Hạng mục: Ưu tiên Phim Việt Nam</option>
+              <option value="intl_first">Hạng mục: Ưu tiên Quốc tế &amp; TMDB</option>
+              <option value="genres_count">Hạng mục: Thể loại nhiều phim nhất</option>
+              <option value="genres_az">Hạng mục: Thể loại A → Z</option>
             </select>
 
             <select
@@ -311,7 +367,7 @@ export function HomeClient({
               <option value="8.5">Từ 8.5★ trở lên</option>
             </select>
 
-            {isFiltering && (
+            {(isFiltering || sectionOrder !== 'default') && (
               <button
                 type="button"
                 onClick={resetFilters}
@@ -401,152 +457,186 @@ export function HomeClient({
         </section>
       ) : (
         <div className="space-y-11">
-          {user && history.length > 0 && (
-            <MovieRow
-              title="Tiếp tục xem"
-              subtitle="Xem tiếp đúng khoảnh khắc bạn đang dừng"
-              icon={<Clock className="h-5 w-5 text-sky-300" />}
-              seeAllHref="/history"
-            >
-              {history.map((item) => (
-                <div key={item.id} className="w-44 shrink-0 snap-start sm:w-48">
-                  <MovieCard
-                    movie={item.movie}
-                    progressSeconds={item.progressSeconds}
-                    durationSeconds={item.durationSeconds}
-                    directWatch
-                    onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
-                  />
-                </div>
-              ))}
-            </MovieRow>
-          )}
+          {orderedSectionKeys.map((sectionKey) => {
+            if (sectionKey === 'continue' && user && history.length > 0) {
+              return (
+                <MovieRow
+                  key="continue"
+                  title="Tiếp tục xem"
+                  subtitle="Xem tiếp đúng khoảnh khắc bạn đang dừng"
+                  icon={<Clock className="h-5 w-5 text-sky-300" />}
+                  seeAllHref="/history"
+                >
+                  {history.map((item) => (
+                    <div key={item.id} className="w-44 shrink-0 snap-start sm:w-48">
+                      <MovieCard
+                        movie={item.movie}
+                        progressSeconds={item.progressSeconds}
+                        durationSeconds={item.durationSeconds}
+                        directWatch
+                        onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
+                      />
+                    </div>
+                  ))}
+                </MovieRow>
+              );
+            }
 
-          {topRatedMovies.length > 0 && (
-            <MovieRow
-              title="Top Nổi Bật Trên CineFlow"
-              subtitle="Những tựa phim được đánh giá cao nhất trong kho phát HLS tốc độ cao"
-              icon={<Flame className="h-5 w-5 text-sky-300" />}
-            >
-              {topRatedMovies.map((m, idx) => (
-                <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
-                  <MovieCard
-                    movie={m}
-                    rank={idx + 1}
-                    onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
-                  />
-                </div>
-              ))}
-            </MovieRow>
-          )}
+            if (sectionKey === 'top' && topRatedMovies.length > 0) {
+              return (
+                <MovieRow
+                  key="top"
+                  title="Top Nổi Bật Trên CineFlow"
+                  subtitle="Những tựa phim được đánh giá cao nhất trong kho phát tốc độ cao"
+                  icon={<Flame className="h-5 w-5 text-sky-300" />}
+                >
+                  {topRatedMovies.map((m, idx) => (
+                    <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
+                      <MovieCard
+                        movie={m}
+                        rank={idx + 1}
+                        onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
+                      />
+                    </div>
+                  ))}
+                </MovieRow>
+              );
+            }
 
-          {vnYoutubeMovies.length > 0 && (
-            <MovieRow
-              title="Phim Việt Nam — Xem Full HD"
-              subtitle="Web-drama & phim Việt phát hành chính chủ công khai trên YouTube"
-              icon={<Tv className="h-5 w-5 text-emerald-300" />}
-              seeAllHref="/explore?tab=youtube&region=vn"
-              seeAllLabel="Xem thêm phim Việt →"
-            >
-              {vnYoutubeMovies.map((m) => (
-                <div key={m.videoId} className="w-64 shrink-0 snap-start sm:w-72">
-                  <YoutubeMovieCard movie={m} />
-                </div>
-              ))}
-            </MovieRow>
-          )}
+            if (sectionKey === 'vn' && vnYoutubeMovies.length > 0) {
+              return (
+                <MovieRow
+                  key="vn"
+                  title="Phim Việt Nam — Trọn Bộ Full HD"
+                  subtitle="Web-drama & phim Việt phát hành chính chủ công khai trên YouTube"
+                  icon={<Tv className="h-5 w-5 text-emerald-300" />}
+                  seeAllHref="/explore?tab=youtube&region=vn"
+                  seeAllLabel="Xem thêm phim Việt →"
+                >
+                  {vnYoutubeMovies.map((m) => (
+                    <div key={m.videoId} className="w-64 shrink-0 snap-start sm:w-72">
+                      <YoutubeMovieCard movie={m} />
+                    </div>
+                  ))}
+                </MovieRow>
+              );
+            }
 
-          {intlYoutubeMovies.length > 0 && (
-            <MovieRow
-              title="Phim Quốc Tế Mới — 4K / Full HD"
-              subtitle="Điện ảnh độc lập & hoạt hình 4K chính chủ xem Full miễn phí"
-              icon={<Globe2 className="h-5 w-5 text-sky-300" />}
-              seeAllHref="/explore?tab=youtube&region=intl"
-              seeAllLabel="Xem thêm Quốc tế →"
-            >
-              {intlYoutubeMovies.map((m) => (
-                <div key={m.videoId} className="w-64 shrink-0 snap-start sm:w-72">
-                  <YoutubeMovieCard movie={m} />
-                </div>
-              ))}
-            </MovieRow>
-          )}
+            if (sectionKey === 'intl' && intlYoutubeMovies.length > 0) {
+              return (
+                <MovieRow
+                  key="intl"
+                  title="Phim Lẻ Quốc Tế Mới — Trọn Bộ Full HD"
+                  subtitle="Phim chiếu rạp bản quyền miễn phí trọn bộ (85–110 phút) từ Movie Central, Popcornflix & Maverick"
+                  icon={<Globe2 className="h-5 w-5 text-sky-300" />}
+                  seeAllHref="/explore?tab=youtube&region=intl"
+                  seeAllLabel="Xem thêm Quốc tế →"
+                >
+                  {intlYoutubeMovies.map((m) => (
+                    <div key={m.videoId} className="w-64 shrink-0 snap-start sm:w-72">
+                      <YoutubeMovieCard movie={m} />
+                    </div>
+                  ))}
+                </MovieRow>
+              );
+            }
 
-          {archiveRows.map((row) => (
-            <MovieRow
-              key={row.id}
-              title={row.title}
-              subtitle={row.subtitle}
-              icon={<Film className="h-5 w-5 text-emerald-300" />}
-              seeAllHref={`/explore?category=${row.id}`}
-              seeAllLabel="Xem thêm →"
-            >
-              {row.movies.map((m) => (
-                <div key={m.identifier} className="w-44 shrink-0 snap-start sm:w-48">
-                  <ArchiveMovieCard
-                    movie={m}
-                    onPreview={(movie) => setPreviewTarget({ kind: 'archive', movie })}
-                  />
+            if (sectionKey === 'archive' && archiveRows.length > 0) {
+              return (
+                <div key="archive" className="space-y-11">
+                  {archiveRows.map((row) => (
+                    <MovieRow
+                      key={row.id}
+                      title={row.title}
+                      subtitle={row.subtitle}
+                      icon={<Film className="h-5 w-5 text-emerald-300" />}
+                      seeAllHref={`/explore?category=${row.id}`}
+                      seeAllLabel="Xem thêm →"
+                    >
+                      {row.movies.map((m) => (
+                        <div key={m.identifier} className="w-44 shrink-0 snap-start sm:w-48">
+                          <ArchiveMovieCard
+                            movie={m}
+                            onPreview={(movie) => setPreviewTarget({ kind: 'archive', movie })}
+                          />
+                        </div>
+                      ))}
+                    </MovieRow>
+                  ))}
                 </div>
-              ))}
-            </MovieRow>
-          ))}
+              );
+            }
 
-          {tmdbConfigured && tmdbMovies.length > 0 ? (
-            <MovieRow
-              title="Thịnh Hành Toàn Cầu (TMDB)"
-              subtitle="Cập nhật phim chiếu rạp mới nhất kèm Trailer chính thức & dàn diễn viên"
-              icon={<TrendingUp className="h-5 w-5 text-sky-300" />}
-              seeAllHref="/explore?tab=tmdb"
-              seeAllLabel="Xem kho TMDB →"
-            >
-              {tmdbMovies.map((m) => (
-                <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
-                  <TmdbMovieCard
-                    movie={m}
-                    onPreview={(movie) => setPreviewTarget({ kind: 'tmdb', movie })}
-                  />
-                </div>
-              ))}
-            </MovieRow>
-          ) : (
-            <section className="glass-panel flex flex-col items-start justify-between gap-4 rounded-2xl p-6 sm:flex-row sm:items-center">
-              <div className="space-y-1">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Kho phim miễn phí bản quyền công cộng
-                </span>
-                <h3 className="text-lg font-bold text-white">
-                  {archiveTotalAvailable > 0
-                    ? `Khám phá hơn ${archiveTotalAvailable.toLocaleString('vi-VN')} bộ phim Full miễn phí`
-                    : 'Khám phá hàng chục nghìn bộ phim Full miễn phí'}
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Tìm kiếm tức thì theo tên phim hoặc duyệt theo từng thể loại tại trang Khám phá.
-                </p>
-              </div>
-              <Link
-                href="/explore"
-                className="starlight-btn inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold"
-              >
-                <Compass className="h-4 w-4" />
-                Mở trang Khám phá
-              </Link>
-            </section>
-          )}
+            if (sectionKey === 'tmdb') {
+              return tmdbConfigured && tmdbMovies.length > 0 ? (
+                <MovieRow
+                  key="tmdb"
+                  title="Thịnh Hành Toàn Cầu (TMDB 2025–2026)"
+                  subtitle="Cập nhật phim chiếu rạp mới nhất kèm Trailer chính thức & dàn diễn viên"
+                  icon={<TrendingUp className="h-5 w-5 text-sky-300" />}
+                  seeAllHref="/explore?tab=tmdb"
+                  seeAllLabel="Xem kho TMDB →"
+                >
+                  {tmdbMovies.map((m) => (
+                    <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
+                      <TmdbMovieCard
+                        movie={m}
+                        onPreview={(movie) => setPreviewTarget({ kind: 'tmdb', movie })}
+                      />
+                    </div>
+                  ))}
+                </MovieRow>
+              ) : (
+                <section
+                  key="tmdb-banner"
+                  className="glass-panel flex flex-col items-start justify-between gap-4 rounded-2xl p-6 sm:flex-row sm:items-center"
+                >
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Kho phim miễn phí bản quyền công cộng
+                    </span>
+                    <h3 className="text-lg font-bold text-white">
+                      {archiveTotalAvailable > 0
+                        ? `Khám phá hơn ${archiveTotalAvailable.toLocaleString('vi-VN')} bộ phim Full miễn phí`
+                        : 'Khám phá hàng chục nghìn bộ phim Full miễn phí'}
+                    </h3>
+                    <p className="text-xs text-slate-400">
+                      Tìm kiếm tức thì theo tên phim hoặc duyệt theo từng thể loại tại trang Khám phá.
+                    </p>
+                  </div>
+                  <Link
+                    href="/explore"
+                    className="starlight-btn inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold"
+                  >
+                    <Compass className="h-4 w-4" />
+                    Mở trang Khám phá
+                  </Link>
+                </section>
+              );
+            }
 
-          {genreRows.map(({ genre, items }) => (
-            <MovieRow key={genre.id} title={genre.name}>
-              {items.map((m) => (
-                <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
-                  <MovieCard
-                    movie={m}
-                    onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
-                  />
+            if (sectionKey === 'genres' && genreRows.length > 0) {
+              return (
+                <div key="genres" className="space-y-11">
+                  {genreRows.map(({ genre, items }) => (
+                    <MovieRow key={genre.id} title={`${genre.name} (${items.length})`}>
+                      {items.map((m) => (
+                        <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
+                          <MovieCard
+                            movie={m}
+                            onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
+                          />
+                        </div>
+                      ))}
+                    </MovieRow>
+                  ))}
                 </div>
-              ))}
-            </MovieRow>
-          ))}
+              );
+            }
+
+            return null;
+          })}
 
           {/* Infinite Scroll 30,000+ Free Full Movies right on Home Page */}
           <div className="border-t border-sky-200/10 pt-8">

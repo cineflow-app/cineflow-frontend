@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   ChevronLeft,
@@ -17,7 +17,10 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { TmdbMovieCard, YoutubeMovieCard } from '@/components/movie/ExternalMovieCards';
-import { InfiniteArchiveFeed } from '@/components/movie/InfiniteArchiveFeed';
+import {
+  InfiniteArchiveFeed,
+  type ArchiveSortOption,
+} from '@/components/movie/InfiniteArchiveFeed';
 import { QuickPreviewModal } from '@/components/movie/QuickPreviewModal';
 import { MovieGridSkeleton } from '@/components/ui/Skeletons';
 import type {
@@ -82,17 +85,24 @@ export function ExploreClient({
 
   const [archiveCategory, setArchiveCategory] = useState<string>(initialCategory);
   const [archiveSearch, setArchiveSearch] = useState('');
+  const [archiveSort, setArchiveSort] = useState<ArchiveSortOption>('popular');
 
   const [ytRegion, setYtRegion] = useState<'all' | 'vn' | 'intl'>(
     initialRegion === 'vn' || initialRegion === 'intl' ? initialRegion : 'all',
   );
   const [ytSearch, setYtSearch] = useState('');
+  const [ytSort, setYtSort] = useState<
+    'default' | 'newest' | 'oldest' | 'title_asc' | 'title_desc' | 'vn_first' | 'intl_first'
+  >('default');
   const [ytMovies, setYtMovies] = useState<YoutubeMovieItem[]>([]);
   const [ytLoading, setYtLoading] = useState(false);
 
   const [tmdbConfigured, setTmdbConfigured] = useState<boolean | null>(initialTmdbConfigured);
   const [tmdbCategory, setTmdbCategory] = useState<string>('trending');
   const [tmdbSearch, setTmdbSearch] = useState('');
+  const [tmdbSort, setTmdbSort] = useState<
+    'default' | 'rating_desc' | 'newest' | 'oldest' | 'title_asc' | 'title_desc'
+  >('default');
   const [tmdbPage, setTmdbPage] = useState(1);
   const [tmdbTotalPages, setTmdbTotalPages] = useState(1);
   const [tmdbMovies, setTmdbMovies] = useState<TmdbMovieSummary[]>([]);
@@ -171,6 +181,29 @@ export function ExploreClient({
     return () => controller.abort();
   }, [activeTab, tmdbCategory, tmdbSearch, tmdbPage]);
 
+  const sortedYtMovies = useMemo(() => {
+    if (ytSort === 'default') return ytMovies;
+    const copy = [...ytMovies];
+    if (ytSort === 'newest') return copy.sort((a, b) => b.releaseYear - a.releaseYear);
+    if (ytSort === 'oldest') return copy.sort((a, b) => a.releaseYear - b.releaseYear);
+    if (ytSort === 'title_asc') return copy.sort((a, b) => a.title.localeCompare(b.title, 'vi'));
+    if (ytSort === 'title_desc') return copy.sort((a, b) => b.title.localeCompare(a.title, 'vi'));
+    if (ytSort === 'vn_first') return copy.sort((a, b) => (a.region === 'vn' ? -1 : 1) - (b.region === 'vn' ? -1 : 1));
+    if (ytSort === 'intl_first') return copy.sort((a, b) => (a.region === 'intl' ? -1 : 1) - (b.region === 'intl' ? -1 : 1));
+    return copy;
+  }, [ytMovies, ytSort]);
+
+  const sortedTmdbMovies = useMemo(() => {
+    if (tmdbSort === 'default') return tmdbMovies;
+    const copy = [...tmdbMovies];
+    if (tmdbSort === 'rating_desc') return copy.sort((a, b) => b.rating - a.rating);
+    if (tmdbSort === 'newest') return copy.sort((a, b) => (b.releaseYear || 0) - (a.releaseYear || 0));
+    if (tmdbSort === 'oldest') return copy.sort((a, b) => (a.releaseYear || 9999) - (b.releaseYear || 9999));
+    if (tmdbSort === 'title_asc') return copy.sort((a, b) => a.title.localeCompare(b.title, 'vi'));
+    if (tmdbSort === 'title_desc') return copy.sort((a, b) => b.title.localeCompare(a.title, 'vi'));
+    return copy;
+  }, [tmdbMovies, tmdbSort]);
+
   return (
     <div className="space-y-8">
       <section className="glass-panel rounded-3xl p-6 sm:p-8">
@@ -229,15 +262,31 @@ export function ExploreClient({
       {activeTab === 'youtube' && (
         <section className="space-y-6">
           <div className="glass-panel space-y-4 rounded-2xl p-4 sm:p-5">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sky-300/75" />
-              <input
-                type="text"
-                value={ytSearch}
-                onChange={(e) => setYtSearch(e.target.value)}
-                placeholder="Tìm phim Việt Nam hoặc phim 4K Quốc tế (vd: Bố Già, Hẻm Cụt, Charge, Spring...)"
-                className="w-full rounded-full border border-sky-200/15 bg-[#050d21]/85 py-2.5 pr-4 pl-10 text-sm text-white placeholder-slate-400 outline-none transition focus:border-sky-300/60"
-              />
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sky-300/75" />
+                <input
+                  type="text"
+                  value={ytSearch}
+                  onChange={(e) => setYtSearch(e.target.value)}
+                  placeholder="Tìm phim Việt Nam hoặc phim lẻ Quốc tế trọn bộ (vd: Bố Già, Hẻm Cụt, Rendel...)"
+                  className="w-full rounded-full border border-sky-200/15 bg-[#050d21]/85 py-2.5 pr-4 pl-10 text-sm text-white placeholder-slate-400 outline-none transition focus:border-sky-300/60"
+                />
+              </div>
+              <select
+                aria-label="Sắp xếp phim Việt Nam và Quốc tế"
+                value={ytSort}
+                onChange={(e) => setYtSort(e.target.value as typeof ytSort)}
+                className="rounded-full border border-sky-200/15 bg-[#050d21]/85 px-3.5 py-2.5 text-xs text-sky-100 outline-none focus:border-sky-300/60"
+              >
+                <option value="default">Sắp xếp: Mới đề xuất</option>
+                <option value="newest">Năm: Mới nhất trước</option>
+                <option value="oldest">Năm: Cũ nhất trước</option>
+                <option value="vn_first">Khu vực: Phim Việt Nam trước</option>
+                <option value="intl_first">Khu vực: Quốc tế trước</option>
+                <option value="title_asc">Tên phim: A → Z</option>
+                <option value="title_desc">Tên phim: Z → A</option>
+              </select>
             </div>
 
             <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
@@ -266,7 +315,7 @@ export function ExploreClient({
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {ytMovies.map((m) => (
+              {sortedYtMovies.map((m) => (
                 <YoutubeMovieCard key={m.videoId} movie={m} />
               ))}
             </div>
@@ -288,11 +337,25 @@ export function ExploreClient({
                   className="w-full rounded-full border border-sky-200/15 bg-[#050d21]/85 py-2.5 pr-4 pl-10 text-sm text-white placeholder-slate-400 outline-none transition focus:border-sky-300/60"
                 />
               </div>
-              {initialArchiveTotal > 0 && (
-                <span className="shrink-0 text-xs text-sky-200/80">
-                  Kho mở hơn {initialArchiveTotal.toLocaleString('vi-VN')} tựa phim
-                </span>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Sắp xếp kho phim kinh điển"
+                  value={archiveSort}
+                  onChange={(e) => setArchiveSort(e.target.value as ArchiveSortOption)}
+                  className="rounded-full border border-sky-200/15 bg-[#050d21]/85 px-3.5 py-2.5 text-xs text-sky-100 outline-none focus:border-sky-300/60"
+                >
+                  <option value="popular">Sắp xếp: Phổ biến nhất</option>
+                  <option value="newest">Năm: Mới nhất trước</option>
+                  <option value="oldest">Năm: Kinh điển lâu năm</option>
+                  <option value="title_asc">Tên phim: A → Z</option>
+                  <option value="title_desc">Tên phim: Z → A</option>
+                </select>
+                {initialArchiveTotal > 0 && (
+                  <span className="shrink-0 text-xs text-sky-200/80 tabular-nums">
+                    {initialArchiveTotal.toLocaleString('vi-VN')}+ phim
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
@@ -316,6 +379,7 @@ export function ExploreClient({
           <InfiniteArchiveFeed
             category={archiveCategory}
             searchQuery={archiveSearch}
+            sortBy={archiveSort}
             initialMovies={
               archiveCategory === 'all' && !archiveSearch.trim() ? initialArchiveMovies : []
             }
@@ -384,18 +448,33 @@ export function ExploreClient({
           ) : (
             <>
               <div className="glass-panel space-y-4 rounded-2xl p-4 sm:p-5">
-                <div className="relative">
-                  <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sky-300/75" />
-                  <input
-                    type="text"
-                    value={tmdbSearch}
-                    onChange={(e) => {
-                      setTmdbSearch(e.target.value);
-                      setTmdbPage(1);
-                    }}
-                    placeholder="Tìm phim chiếu rạp mới nhất trên TMDB (vd: Dune, Interstellar, Avengers...)"
-                    className="w-full rounded-full border border-sky-200/15 bg-[#050d21]/85 py-2.5 pr-4 pl-10 text-sm text-white placeholder-slate-400 outline-none transition focus:border-sky-300/60"
-                  />
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <div className="relative flex-1">
+                    <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sky-300/75" />
+                    <input
+                      type="text"
+                      value={tmdbSearch}
+                      onChange={(e) => {
+                        setTmdbSearch(e.target.value);
+                        setTmdbPage(1);
+                      }}
+                      placeholder="Tìm phim chiếu rạp mới nhất trên TMDB (vd: Dune, Interstellar, Avengers...)"
+                      className="w-full rounded-full border border-sky-200/15 bg-[#050d21]/85 py-2.5 pr-4 pl-10 text-sm text-white placeholder-slate-400 outline-none transition focus:border-sky-300/60"
+                    />
+                  </div>
+                  <select
+                    aria-label="Sắp xếp phim TMDB"
+                    value={tmdbSort}
+                    onChange={(e) => setTmdbSort(e.target.value as typeof tmdbSort)}
+                    className="rounded-full border border-sky-200/15 bg-[#050d21]/85 px-3.5 py-2.5 text-xs text-sky-100 outline-none focus:border-sky-300/60"
+                  >
+                    <option value="default">Sắp xếp: Mặc định TMDB</option>
+                    <option value="rating_desc">Điểm ★ cao nhất</option>
+                    <option value="newest">Năm: Mới nhất trước</option>
+                    <option value="oldest">Năm: Cũ nhất trước</option>
+                    <option value="title_asc">Tên phim: A → Z</option>
+                    <option value="title_desc">Tên phim: Z → A</option>
+                  </select>
                 </div>
 
                 <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
@@ -435,7 +514,7 @@ export function ExploreClient({
               ) : (
                 <>
                   <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                    {tmdbMovies.map((m) => (
+                    {sortedTmdbMovies.map((m) => (
                       <TmdbMovieCard
                         key={m.id}
                         movie={m}

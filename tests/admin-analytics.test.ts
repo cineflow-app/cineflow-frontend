@@ -19,8 +19,10 @@ const MOCK_MOVIES: Movie[] = [
     posterUrl: '/p1.jpg',
     backdropUrl: '/b1.jpg',
     streamUrl: 'https://cdn.example.com/sintel/master.m3u8',
+    trailerUrl: null,
     rating: 9.1,
     featured: true,
+    isPublished: true,
     genres: [GENRES[1]],
   },
   {
@@ -33,8 +35,10 @@ const MOCK_MOVIES: Movie[] = [
     posterUrl: '/p2.jpg',
     backdropUrl: '/b2.jpg',
     streamUrl: 'https://cdn.example.com/tos/master.m3u8',
+    trailerUrl: null,
     rating: 8.4,
     featured: false,
+    isPublished: true,
     genres: [GENRES[0]],
   },
   {
@@ -47,8 +51,10 @@ const MOCK_MOVIES: Movie[] = [
     posterUrl: '/p3.jpg',
     backdropUrl: '/b3.jpg',
     streamUrl: 'https://archive.org/download/metropolis/metropolis.mp4',
+    trailerUrl: null,
     rating: 7.5,
     featured: false,
+    isPublished: true,
     genres: [GENRES[0], GENRES[2]],
   },
 ];

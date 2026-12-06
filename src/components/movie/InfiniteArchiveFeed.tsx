@@ -1,15 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Infinity as InfinityIcon, Loader2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { ArchiveMovieCard } from '@/components/movie/ExternalMovieCards';
 import { MovieGridSkeleton } from '@/components/ui/Skeletons';
 import type { ArchiveMovieItem } from '@/types';
 
+export type ArchiveSortOption = 'popular' | 'newest' | 'oldest' | 'title_asc' | 'title_desc';
+
 interface InfiniteArchiveFeedProps {
   category?: string;
   searchQuery?: string;
+  sortBy?: ArchiveSortOption;
   initialMovies?: ArchiveMovieItem[];
   initialTotal?: number;
   initialTotalPages?: number;
@@ -21,6 +24,7 @@ interface InfiniteArchiveFeedProps {
 export function InfiniteArchiveFeed({
   category = 'all',
   searchQuery = '',
+  sortBy = 'popular',
   initialMovies = [],
   initialTotal = 0,
   initialTotalPages = 500,
@@ -129,6 +133,16 @@ export function InfiniteArchiveFeed({
 
   const hasMore = page < totalPages;
 
+  const sortedItems = useMemo(() => {
+    if (sortBy === 'popular') return items;
+    const copy = [...items];
+    if (sortBy === 'newest') return copy.sort((a, b) => b.releaseYear - a.releaseYear);
+    if (sortBy === 'oldest') return copy.sort((a, b) => a.releaseYear - b.releaseYear);
+    if (sortBy === 'title_asc') return copy.sort((a, b) => a.title.localeCompare(b.title, 'vi'));
+    if (sortBy === 'title_desc') return copy.sort((a, b) => b.title.localeCompare(a.title, 'vi'));
+    return copy;
+  }, [items, sortBy]);
+
   return (
     <section className="space-y-5">
       {title && (
@@ -157,7 +171,7 @@ export function InfiniteArchiveFeed({
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {items.map((m) => (
+          {sortedItems.map((m) => (
             <div key={m.identifier} className="card-virtual">
               <ArchiveMovieCard movie={m} onPreview={onPreview} />
             </div>
