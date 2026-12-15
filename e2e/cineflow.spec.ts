@@ -14,7 +14,7 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
       }
     });
 
-    const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const response = await page.goto('/');
     expect(response?.headers()['x-content-type-options']).toBe('nosniff');
     expect(response?.headers()['x-frame-options']).toBe('SAMEORIGIN');
 
@@ -101,19 +101,27 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
   });
 
   test('Command Search (Ctrl+K) finds movies and navigates cleanly', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.goto('/');
     await page.getByRole('button', { name: /Tìm kiếm phim/i }).click();
 
-    const searchInput = page.locator('input[placeholder*="Tìm"]').last();
+    const dialog = page.getByRole('dialog', { name: /Tìm kiếm phim toàn cục/i });
+    await expect(dialog).toBeVisible();
+
+    const searchInput = dialog.locator('input');
     await expect(searchInput).toBeVisible();
     await searchInput.fill('Anime');
 
-    const resultLink = page.locator('[role="dialog"] a[href^="/movies/"], [role="dialog"] a[href^="/watch/"]').first();
+    const resultLink = dialog.locator('a[href^="/movies/"], a[href^="/watch/"]').first();
     await expect(resultLink).toBeVisible({ timeout: 15_000 });
+    await resultLink.click();
+    await page.waitForURL(
+      (url) => url.pathname.startsWith('/movies/') || url.pathname.startsWith('/watch/'),
+      { timeout: 20_000 },
+    );
   });
 
   test('CineFlow AI Chat Box recommends real playable movies from Neon DB', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.goto('/');
     const openBtn = page.getByRole('button', { name: /Mở trợ lý chọn phim CineFlow AI/i });
     await expect(openBtn).toBeVisible();
     await openBtn.click();
@@ -127,7 +135,7 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
   test('Authenticated user journey: Demo Login -> Watchlist -> History -> Account -> Logout', async ({
     page,
   }) => {
-    await page.goto('/login', { waitUntil: 'domcontentloaded' });
+    await page.goto('/login');
 
     await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
     await expect(page.getByRole('button', { name: /Google/i })).toBeVisible();
@@ -143,10 +151,10 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
     await expect(page.getByRole('link', { name: /Demo User/i })).toBeVisible({ timeout: 15_000 });
 
     // Visit History and Watchlist pages while logged in
-    await page.goto('/history', { waitUntil: 'domcontentloaded' });
+    await page.goto('/history');
     await expect(page.getByRole('heading', { name: /Lịch sử xem/i })).toBeVisible({ timeout: 15_000 });
 
-    await page.goto('/watchlist', { waitUntil: 'domcontentloaded' });
+    await page.goto('/watchlist');
     await expect(page.getByRole('heading', { name: /Danh sách yêu thích/i })).toBeVisible({
       timeout: 15_000,
     });
@@ -166,7 +174,7 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
   });
 
   test('Register page validates password strength in real time', async ({ page }) => {
-    await page.goto('/register', { waitUntil: 'domcontentloaded' });
+    await page.goto('/register');
     await expect(page.getByRole('heading', { name: 'Tạo tài khoản' })).toBeVisible();
 
     const submitBtn = page.getByRole('button', { name: 'Tạo tài khoản ngay' });
@@ -179,7 +187,7 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
   test('Explore page shows Anime Vietsub HD and 100% playable tabs (no trailer-only TMDB tab)', async ({
     page,
   }) => {
-    await page.goto('/explore', { waitUntil: 'domcontentloaded' });
+    await page.goto('/explore');
     await expect(page.getByRole('button', { name: /Anime Vietsub HD/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /TMDB/i })).toHaveCount(0);
 
@@ -190,7 +198,7 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
   });
 
   test('Watch page plays modern Full HD movie cleanly', async ({ page }) => {
-    await page.goto('/watch/bo-gia-web-drama-full', { waitUntil: 'domcontentloaded' });
+    await page.goto('/watch/bo-gia-web-drama-full');
     await expect(page.locator('iframe[title="CineFlow YouTube Full HD Player"]')).toBeVisible({
       timeout: 15_000,
     });
@@ -200,7 +208,7 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.goto('/');
     await expect(page.locator('a[href^="/movies/"]:has(h3)').first()).toBeVisible({
       timeout: 20_000,
     });
