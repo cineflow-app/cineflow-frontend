@@ -6,6 +6,7 @@ import { WakeupBanner } from '@/components/ui/WakeupBanner';
 import { BackToTop } from '@/components/ui/BackToTop';
 import { AiChatWidget } from '@/components/ai/AiChatWidget';
 import { Navbar } from '@/components/layout/Navbar';
+import { ScrollToTop } from '@/components/layout/ScrollToTop';
 import { StarfieldBackground } from '@/components/layout/StarfieldBackground';
 import './globals.css';
 
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen font-sans text-slate-100 antialiased selection:bg-sky-300/30 selection:text-sky-100">
         <StarfieldBackground />
+        <ScrollToTop />
         <AuthProvider>
           <ToastProvider>
             <WakeupBanner />

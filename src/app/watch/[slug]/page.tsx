@@ -28,6 +28,11 @@ function WatchContent() {
   const epId = searchParams.get('ep');
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [slug, epId]);
+
+  useEffect(() => {
     setLoading(true);
     setNextCountdown(null);
     void apiFetch<{
