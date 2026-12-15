@@ -1,10 +1,20 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('CineFlow E2E — Security, AI Chat, Anime & Streaming', () => {
-  test('Home page loads with Obsidian Aurora UI, security headers, and real posters', async ({
+test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
+  test('Home page loads with security headers, zero JS/5xx errors, and valid poster images', async ({
     page,
   }) => {
-    const response = await page.goto('/');
+    const pageErrors: string[] = [];
+    const serverErrors: string[] = [];
+
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('response', (res) => {
+      if (res.status() >= 500 && res.url().includes('cineflow')) {
+        serverErrors.push(`${res.status()} ${res.url()}`);
+      }
+    });
+
+    const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
     expect(response?.headers()['x-content-type-options']).toBe('nosniff');
     expect(response?.headers()['x-frame-options']).toBe('SAMEORIGIN');
 
@@ -12,12 +22,98 @@ test.describe('CineFlow E2E — Security, AI Chat, Anime & Streaming', () => {
     await expect(page.getByRole('link', { name: 'Khám phá' }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: /Tìm kiếm phim/i })).toBeVisible();
 
-    const firstImg = page.locator('img[alt]').nth(1);
-    await expect(firstImg).toBeVisible();
+    // Wait for movie cards to render and verify visible images actually loaded
+    const firstCardLink = page.locator('a[href^="/movies/"]').first();
+    await expect(firstCardLink).toBeVisible({ timeout: 20_000 });
+
+    const brokenImages = await page.evaluate(() => {
+      const imgs = Array.from(document.querySelectorAll('img'));
+      return imgs
+        .filter((img) => {
+          const rect = img.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && img.complete && img.naturalWidth === 0;
+        })
+        .map((img) => img.src);
+    });
+
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join('; ')}`).toEqual([]);
+    expect(serverErrors, `5xx API errors: ${serverErrors.join('; ')}`).toEqual([]);
+    expect(brokenImages, `Broken images: ${brokenImages.join(', ')}`).toEqual([]);
+  });
+
+  test('Scroll-to-top: clicking a movie from scrolled Home or RelatedMovies always opens at top', async ({
+    page,
+  }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const movieLinks = page.locator('a[href^="/movies/"]:has(h3)');
+    await expect(movieLinks.first()).toBeVisible({ timeout: 20_000 });
+
+    // Scroll far down on Home page like a real user browsing rows
+    await page.evaluate(() => window.scrollTo(0, Math.min(1400, document.body.scrollHeight)));
+    await page.waitForTimeout(300);
+    const scrolledHomeY = await page.evaluate(() => window.scrollY);
+    expect(scrolledHomeY).toBeGreaterThan(200);
+
+    // Click a movie card located lower on the page
+    const count = await movieLinks.count();
+    const targetIdx = Math.min(count - 1, 6);
+    await movieLinks.nth(targetIdx).click();
+    await page.waitForURL((url) => url.pathname.startsWith('/movies/'), { timeout: 20_000 });
+
+    // Wait for detail content, reviews, and related movies to settle
+    await expect(page.locator('h1').first()).toBeVisible({ timeout: 20_000 });
+    await page.waitForTimeout(700);
+
+    const detailScrollY = await page.evaluate(() => window.scrollY);
+    expect(detailScrollY, 'Movie detail page should open at top (scrollY < 50)').toBeLessThan(50);
+
+    // Now scroll to bottom ("Có thể bạn cũng thích") and click a related movie
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(400);
+
+    const relatedLink = page.locator('a[href^="/movies/"]:has(h3)').first();
+    if ((await relatedLink.count()) > 0 && (await relatedLink.isVisible())) {
+      const prevPath = new URL(page.url()).pathname;
+      await relatedLink.click();
+      await page.waitForURL(
+        (url) => url.pathname.startsWith('/movies/') && url.pathname !== prevPath,
+        { timeout: 20_000 },
+      );
+      await expect(page.locator('h1').first()).toBeVisible({ timeout: 20_000 });
+      await page.waitForTimeout(700);
+
+      const nextDetailScrollY = await page.evaluate(() => window.scrollY);
+      expect(
+        nextDetailScrollY,
+        'Clicking a related movie at bottom must reset scrollY to top',
+      ).toBeLessThan(50);
+    }
+
+    // Click Watch button and verify watch page also opens at top
+    const watchLink = page.locator('a[href^="/watch/"]').first();
+    await expect(watchLink).toBeVisible();
+    await watchLink.click();
+    await page.waitForURL((url) => url.pathname.startsWith('/watch/'), { timeout: 20_000 });
+    await page.waitForTimeout(600);
+
+    const watchScrollY = await page.evaluate(() => window.scrollY);
+    expect(watchScrollY, 'Watch page should open at top (scrollY < 50)').toBeLessThan(50);
+  });
+
+  test('Command Search (Ctrl+K) finds movies and navigates cleanly', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /Tìm kiếm phim/i }).click();
+
+    const searchInput = page.locator('input[placeholder*="Tìm"]').last();
+    await expect(searchInput).toBeVisible();
+    await searchInput.fill('Anime');
+
+    const resultLink = page.locator('[role="dialog"] a[href^="/movies/"], [role="dialog"] a[href^="/watch/"]').first();
+    await expect(resultLink).toBeVisible({ timeout: 15_000 });
   });
 
   test('CineFlow AI Chat Box recommends real playable movies from Neon DB', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     const openBtn = page.getByRole('button', { name: /Mở trợ lý chọn phim CineFlow AI/i });
     await expect(openBtn).toBeVisible();
     await openBtn.click();
@@ -25,14 +121,13 @@ test.describe('CineFlow E2E — Security, AI Chat, Anime & Streaming', () => {
     await expect(page.getByRole('heading', { name: 'CineFlow AI' })).toBeVisible();
     await page.getByRole('button', { name: 'Gợi ý Anime Vietsub hay nhất' }).click();
 
-    // Expect at least one clickable /watch/ recommendation card from AI
     await expect(page.locator('a[href^="/watch/"]').first()).toBeVisible({ timeout: 15_000 });
   });
 
-  test('Login page shows Split UI, password toggle, OAuth buttons, and 1-click Demo Login', async ({
+  test('Authenticated user journey: Demo Login -> Watchlist -> History -> Account -> Logout', async ({
     page,
   }) => {
-    await page.goto('/login');
+    await page.goto('/login', { waitUntil: 'domcontentloaded' });
 
     await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
     await expect(page.getByRole('button', { name: /Google/i })).toBeVisible();
@@ -44,17 +139,34 @@ test.describe('CineFlow E2E — Security, AI Chat, Anime & Streaming', () => {
     await expect(pwdInput).toHaveAttribute('type', 'text');
 
     await page.getByTestId('demo-login-btn').click();
-    await page.waitForURL((url) => url.pathname === '/', { timeout: 20_000 });
-    await expect(page.getByRole('link', { name: /Demo User/i })).toBeVisible();
+    await page.waitForURL((url) => url.pathname === '/', { timeout: 25_000 });
+    await expect(page.getByRole('link', { name: /Demo User/i })).toBeVisible({ timeout: 15_000 });
 
+    // Visit History and Watchlist pages while logged in
+    await page.goto('/history', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { name: /Lịch sử xem/i })).toBeVisible({ timeout: 15_000 });
+
+    await page.goto('/watchlist', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { name: /Danh sách yêu thích/i })).toBeVisible({
+      timeout: 15_000,
+    });
+
+    // Visit Account page
     await page.getByRole('link', { name: /Demo User/i }).click();
     await page.waitForURL((url) => url.pathname === '/account', { timeout: 15_000 });
     await expect(page.getByRole('heading', { name: 'Quản lý Tài khoản' })).toBeVisible();
     await expect(page.getByText('Phiên hiện tại')).toBeVisible();
+
+    // Logout cleanly
+    const logoutBtn = page.getByRole('button', { name: /Đăng xuất/i }).first();
+    await logoutBtn.click();
+    await expect(page.getByRole('link', { name: 'Đăng nhập' }).first()).toBeVisible({
+      timeout: 15_000,
+    });
   });
 
   test('Register page validates password strength in real time', async ({ page }) => {
-    await page.goto('/register');
+    await page.goto('/register', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { name: 'Tạo tài khoản' })).toBeVisible();
 
     const submitBtn = page.getByRole('button', { name: 'Tạo tài khoản ngay' });
@@ -67,7 +179,7 @@ test.describe('CineFlow E2E — Security, AI Chat, Anime & Streaming', () => {
   test('Explore page shows Anime Vietsub HD and 100% playable tabs (no trailer-only TMDB tab)', async ({
     page,
   }) => {
-    await page.goto('/explore');
+    await page.goto('/explore', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('button', { name: /Anime Vietsub HD/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /TMDB/i })).toHaveCount(0);
 
@@ -78,9 +190,29 @@ test.describe('CineFlow E2E — Security, AI Chat, Anime & Streaming', () => {
   });
 
   test('Watch page plays modern Full HD movie cleanly', async ({ page }) => {
-    await page.goto('/watch/bo-gia-web-drama-full');
+    await page.goto('/watch/bo-gia-web-drama-full', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('iframe[title="CineFlow YouTube Full HD Player"]')).toBeVisible({
       timeout: 15_000,
     });
+  });
+
+  test('Mobile viewport (390x844) renders without horizontal overflow and mobile menu works', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('a[href^="/movies/"]:has(h3)').first()).toBeVisible({
+      timeout: 20_000,
+    });
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, 'Mobile homepage should not have horizontal overflow').toBeLessThanOrEqual(2);
+
+    const menuBtn = page.getByRole('button', { name: /Mở menu điều hướng/i });
+    await expect(menuBtn).toBeVisible();
+    await menuBtn.click();
+    await expect(page.getByRole('link', { name: 'Khám phá' }).last()).toBeVisible();
   });
 });

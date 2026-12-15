@@ -40,25 +40,39 @@ export function CommandSearch({ open, onClose }: CommandSearchProps) {
     }
 
     const controller = new AbortController();
+    let active = true;
     setLoading(true);
     const timer = setTimeout(() => {
-      void Promise.allSettled([
-        apiFetch<{ movies: Movie[] }>(`/api/movies?q=${encodeURIComponent(q)}&limit=6`, {
-          signal: controller.signal,
-        }),
-        apiFetch<{ movies: ArchiveMovieItem[] }>(
-          `/api/catalog/archive?q=${encodeURIComponent(q)}&limit=6`,
-          { signal: controller.signal },
-        ),
-      ])
-        .then(([localRes, archiveRes]) => {
-          setLocalMovies(localRes.status === 'fulfilled' ? localRes.value.movies : []);
-          setArchiveMovies(archiveRes.status === 'fulfilled' ? archiveRes.value.movies : []);
+      // Progressive search: show fast Neon DB results immediately without waiting for external Archive API
+      const localDone = apiFetch<{ movies: Movie[] }>(
+        `/api/movies?q=${encodeURIComponent(q)}&limit=6`,
+        { signal: controller.signal },
+      )
+        .then((res) => {
+          if (active) setLocalMovies(res.movies);
         })
-        .finally(() => setLoading(false));
-    }, 220);
+        .catch(() => {
+          if (active) setLocalMovies([]);
+        });
+
+      const archiveDone = apiFetch<{ movies: ArchiveMovieItem[] }>(
+        `/api/catalog/archive?q=${encodeURIComponent(q)}&limit=6`,
+        { signal: controller.signal },
+      )
+        .then((res) => {
+          if (active) setArchiveMovies(res.movies);
+        })
+        .catch(() => {
+          if (active) setArchiveMovies([]);
+        });
+
+      void Promise.allSettled([localDone, archiveDone]).finally(() => {
+        if (active) setLoading(false);
+      });
+    }, 180);
 
     return () => {
+      active = false;
       clearTimeout(timer);
       controller.abort();
     };

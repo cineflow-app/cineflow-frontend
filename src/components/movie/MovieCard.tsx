@@ -61,12 +61,12 @@ export function MovieCard({
         )}
       </Link>
 
-      {/* Quick actions on hover */}
-      <div className="pointer-events-none absolute top-[34%] left-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 opacity-0 transition duration-300 group-hover:pointer-events-auto group-hover:opacity-100">
+      {/* Quick actions on hover — wrapper stays pointer-events-none so poster clicks are never blocked */}
+      <div className="pointer-events-none absolute top-[34%] left-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 opacity-0 transition duration-300 group-hover:opacity-100">
         <Link
           href={`/watch/${movie.slug}`}
           aria-label={`Xem ngay ${movie.title}`}
-          className="starlight-btn flex h-11 w-11 items-center justify-center rounded-full transition hover:scale-105"
+          className="starlight-btn pointer-events-none flex h-11 w-11 items-center justify-center rounded-full transition group-hover:pointer-events-auto hover:scale-105"
         >
           <Play className="ml-0.5 h-5 w-5 fill-white text-white" />
         </Link>
@@ -79,7 +79,7 @@ export function MovieCard({
               onPreview(movie);
             }}
             aria-label={`Xem nhanh ${movie.title}`}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-200/30 bg-[#040a1a]/85 text-sky-100 backdrop-blur-md transition hover:scale-105 hover:border-sky-300/60 hover:bg-sky-950/90"
+            className="pointer-events-none flex h-10 w-10 items-center justify-center rounded-full border border-sky-200/30 bg-[#040a1a]/85 text-sky-100 backdrop-blur-md transition group-hover:pointer-events-auto hover:scale-105 hover:border-sky-300/60 hover:bg-sky-950/90"
           >
             <Info className="h-4 w-4" />
           </button>
