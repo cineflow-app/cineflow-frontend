@@ -1,5 +1,6 @@
-const CACHE_NAME = 'cineflow-static-v1';
+const CACHE_NAME = 'cineflow-static-v2';
 const STATIC_ASSETS = [
+  '/offline.html',
   '/images/brand-icon.svg',
   '/images/fallback-poster.svg',
   '/images/fallback-backdrop.svg',
@@ -32,7 +33,15 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // Cache-first only for static /images/ assets; network-first for everything else
+  // Network-first for navigation with safe offline.html fallback
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(() => caches.match('/offline.html')),
+    );
+    return;
+  }
+
+  // Cache-first only for static /images/ assets
   if (url.pathname.startsWith('/images/')) {
     event.respondWith(
       caches.match(request).then(
