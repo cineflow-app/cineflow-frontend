@@ -223,4 +223,37 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
     await menuBtn.click();
     await expect(page.getByRole('link', { name: 'Khám phá' }).last()).toBeVisible();
   });
+
+  test('Vietnamese accent-insensitive search finds accented titles via Ctrl+K', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /Tìm kiếm phim/i }).click();
+
+    const dialog = page.getByRole('dialog', { name: /Tìm kiếm phim toàn cục/i });
+    await expect(dialog).toBeVisible();
+
+    const searchInput = dialog.locator('input');
+    await searchInput.fill('chuyen sinh');
+
+    await expect(dialog.getByText(/Chuyển Sinh/i).first()).toBeVisible({ timeout: 15_000 });
+  });
+
+  test('PWA manifest, Service Worker, and v2.1 Health API are live and valid', async ({
+    request,
+  }) => {
+    const manifestRes = await request.get('/manifest.webmanifest');
+    expect(manifestRes.status()).toBe(200);
+    const manifest = await manifestRes.json();
+    expect(manifest.short_name).toBe('CineFlow');
+    expect(manifest.display).toBe('standalone');
+
+    const swRes = await request.get('/sw.js');
+    expect(swRes.status()).toBe(200);
+
+    const healthRes = await request.get('/api/health');
+    expect(healthRes.status()).toBe(200);
+    const health = await healthRes.json();
+    expect(health.status).toBe('ok');
+    expect(health.database).toBe('connected');
+    expect(['memory', 'upstash-redis']).toContain(health.cacheBackend);
+  });
 });

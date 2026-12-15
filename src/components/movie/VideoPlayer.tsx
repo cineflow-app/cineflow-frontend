@@ -28,6 +28,7 @@ import type { ArchiveQualitySource } from '@/types';
 
 interface VideoPlayerProps {
   movieId?: string;
+  episodeId?: string;
   localStorageKey?: string;
   streamUrl: string;
   qualitySources?: ArchiveQualitySource[];
@@ -64,6 +65,7 @@ function srtToVtt(srtText: string): string {
 
 export function VideoPlayer({
   movieId,
+  episodeId,
   localStorageKey,
   streamUrl,
   qualitySources = [],
@@ -167,7 +169,10 @@ export function VideoPlayer({
 
     if (canSaveDbHistory && movieId) {
       try {
-        await apiFetch(`/api/history/${movieId}`, {
+        const endpoint = episodeId
+          ? `/api/history/episodes/${episodeId}`
+          : `/api/history/${movieId}`;
+        await apiFetch(endpoint, {
           method: 'PUT',
           body: JSON.stringify({
             progressSeconds: rounded,

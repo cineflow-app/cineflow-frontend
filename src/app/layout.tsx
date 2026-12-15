@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Be_Vietnam_Pro } from 'next/font/google';
 import { AuthProvider } from '@/hooks/useAuth';
 import { ToastProvider } from '@/components/ui/ToastProvider';
@@ -6,6 +6,7 @@ import { WakeupBanner } from '@/components/ui/WakeupBanner';
 import { BackToTop } from '@/components/ui/BackToTop';
 import { AiChatWidget } from '@/components/ai/AiChatWidget';
 import { Navbar } from '@/components/layout/Navbar';
+import { PwaRegistrar } from '@/components/layout/PwaRegistrar';
 import { ScrollToTop } from '@/components/layout/ScrollToTop';
 import { StarfieldBackground } from '@/components/layout/StarfieldBackground';
 import './globals.css';
@@ -17,10 +18,19 @@ const beVietnamPro = Be_Vietnam_Pro({
   variable: '--font-be-vietnam',
 });
 
+export const viewport: Viewport = {
+  themeColor: '#060712',
+};
+
 export const metadata: Metadata = {
   title: 'CineFlow — Rạp Phim Dưới Bầu Trời Đêm',
   description:
     'Ứng dụng web xem phim full-stack với giao diện bầu trời đêm xanh nhạt, phát HLS mượt mà và tự động lưu lịch sử xem.',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'CineFlow',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -35,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen font-sans text-slate-100 antialiased selection:bg-sky-300/30 selection:text-sky-100">
         <StarfieldBackground />
         <ScrollToTop />
+        <PwaRegistrar />
         <AuthProvider>
           <ToastProvider>
             <WakeupBanner />

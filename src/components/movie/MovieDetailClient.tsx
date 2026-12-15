@@ -43,6 +43,8 @@ export function MovieDetailClient({
   const [movie, setMovie] = useState<Movie | null>(initialMovie);
   const [episodes, setEpisodes] = useState<Episode[]>(initialEpisodes);
   const [progress, setProgress] = useState<WatchProgress | null>(null);
+  const [episodeProgress, setEpisodeProgress] = useState<Record<string, WatchProgress>>({});
+  const [lastWatchedEpisodeId, setLastWatchedEpisodeId] = useState<string | null>(null);
   const [inWatchlist, setInWatchlist] = useState(false);
   const [loading, setLoading] = useState(!initialMovie);
   const [toggling, setToggling] = useState(false);
@@ -57,6 +59,8 @@ export function MovieDetailClient({
       movie: Movie;
       episodes?: Episode[];
       watchProgress: WatchProgress | null;
+      episodeProgress?: Record<string, WatchProgress>;
+      lastWatchedEpisodeId?: string | null;
       inWatchlist: boolean;
     }>(`/api/movies/${slug}`)
       .then((d) => {
@@ -65,6 +69,8 @@ export function MovieDetailClient({
         setEpisodes(eps);
         if (eps.length > 0) setSelectedSeason(eps[0].seasonNumber);
         setProgress(d.watchProgress);
+        setEpisodeProgress(d.episodeProgress || {});
+        setLastWatchedEpisodeId(d.lastWatchedEpisodeId || null);
         setInWatchlist(d.inWatchlist);
       })
       .catch(() => {
@@ -151,6 +157,11 @@ export function MovieDetailClient({
   }
 
   const trailerEmbedUrl = extractYoutubeEmbedUrl(movie.trailerUrl);
+  const resumeEpisode =
+    (lastWatchedEpisodeId ? episodes.find((e) => e.id === lastWatchedEpisodeId) : null) ||
+    episodes[0] ||
+    null;
+  const resumeEpProgress = resumeEpisode ? episodeProgress[resumeEpisode.id] : undefined;
 
   return (
     <div className="space-y-10">
@@ -225,16 +236,23 @@ export function MovieDetailClient({
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href={
-                  episodes[0] ? `/watch/${movie.slug}?ep=${episodes[0].id}` : `/watch/${movie.slug}`
+                  resumeEpisode
+                    ? `/watch/${movie.slug}?ep=${resumeEpisode.id}`
+                    : `/watch/${movie.slug}`
                 }
                 className="starlight-btn inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold transition"
               >
                 <Play className="h-4 w-4 fill-[#030a18]" />
-                {progress && progress.progressSeconds > 5 && !progress.completed && !episodes.length
-                  ? `Xem tiếp từ ${formatDuration(progress.progressSeconds)}`
-                  : episodes.length > 0
-                    ? 'Xem Tập 1 ngay'
-                    : 'Xem phim ngay'}
+                {resumeEpisode &&
+                resumeEpProgress &&
+                resumeEpProgress.progressSeconds > 5 &&
+                !resumeEpProgress.completed
+                  ? `Xem tiếp Tập ${resumeEpisode.episodeNumber} (${formatDuration(resumeEpProgress.progressSeconds)})`
+                  : progress && progress.progressSeconds > 5 && !progress.completed && !episodes.length
+                    ? `Xem tiếp từ ${formatDuration(progress.progressSeconds)}`
+                    : episodes.length > 0
+                      ? 'Xem Tập 1 ngay'
+                      : 'Xem phim ngay'}
               </Link>
 
               <button
@@ -309,33 +327,55 @@ export function MovieDetailClient({
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            {visibleEpisodes.map((ep) => (
-              <Link
-                key={ep.id}
-                href={`/watch/${movie.slug}?ep=${ep.id}`}
-                className="group flex items-center justify-between gap-4 rounded-2xl border border-sky-200/12 bg-[#040a1a]/70 p-4 transition hover:border-sky-300/40 hover:bg-sky-950/35"
-              >
-                <div className="min-w-0 space-y-1">
-                  <p className="text-xs font-semibold text-sky-300">
-                    Mùa {ep.seasonNumber} • Tập {ep.episodeNumber}
-                  </p>
-                  <p className="truncate text-sm font-bold text-white group-hover:text-sky-200">
-                    {ep.title}
-                  </p>
-                  {ep.description && (
-                    <p className="line-clamp-2 text-xs text-slate-400">{ep.description}</p>
+            {visibleEpisodes.map((ep) => {
+              const epProg = episodeProgress[ep.id];
+              const epPct =
+                epProg && epProg.durationSeconds > 0
+                  ? Math.min(100, Math.round((epProg.progressSeconds / epProg.durationSeconds) * 100))
+                  : 0;
+              return (
+                <Link
+                  key={ep.id}
+                  href={`/watch/${movie.slug}?ep=${ep.id}`}
+                  className="group relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-sky-200/12 bg-[#040a1a]/70 p-4 transition hover:border-sky-300/40 hover:bg-sky-950/35"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-xs font-semibold text-sky-300">
+                      Mùa {ep.seasonNumber} • Tập {ep.episodeNumber}
+                      {epProg?.completed && (
+                        <span className="ml-2 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] text-emerald-300">
+                          Đã xem
+                        </span>
+                      )}
+                    </p>
+                    <p className="truncate text-sm font-bold text-white group-hover:text-sky-200">
+                      {ep.title}
+                    </p>
+                    {ep.description && (
+                      <p className="line-clamp-2 text-xs text-slate-400">{ep.description}</p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    <span className="starlight-btn flex h-9 w-9 items-center justify-center rounded-full">
+                      <Play className="ml-0.5 h-4 w-4 fill-[#030a18]" />
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      {epProg && epProg.progressSeconds > 5
+                        ? `${formatDuration(epProg.progressSeconds)} / ${formatDuration(ep.durationSeconds)}`
+                        : formatDuration(ep.durationSeconds)}
+                    </span>
+                  </div>
+                  {epPct > 0 && (
+                    <div className="absolute right-0 bottom-0 left-0 h-1 bg-slate-900/90">
+                      <div
+                        className="h-full bg-gradient-to-r from-indigo-400 to-cyan-300"
+                        style={{ width: `${epPct}%` }}
+                      />
+                    </div>
                   )}
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1.5">
-                  <span className="starlight-btn flex h-9 w-9 items-center justify-center rounded-full">
-                    <Play className="ml-0.5 h-4 w-4 fill-[#030a18]" />
-                  </span>
-                  <span className="text-[11px] text-slate-400">
-                    {formatDuration(ep.durationSeconds)}
-                  </span>
-                </div>
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         </section>
       )}

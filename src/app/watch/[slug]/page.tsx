@@ -22,6 +22,7 @@ function WatchContent() {
   const [movie, setMovie] = useState<Movie | null>(null);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [progress, setProgress] = useState<WatchProgress | null>(null);
+  const [episodeProgress, setEpisodeProgress] = useState<Record<string, WatchProgress>>({});
   const [loading, setLoading] = useState(true);
   const [nextCountdown, setNextCountdown] = useState<number | null>(null);
 
@@ -39,11 +40,13 @@ function WatchContent() {
       movie: Movie;
       episodes?: Episode[];
       watchProgress: WatchProgress | null;
+      episodeProgress?: Record<string, WatchProgress>;
     }>(`/api/movies/${slug}`)
       .then((d) => {
         setMovie(d.movie);
         setEpisodes(d.episodes || []);
         setProgress(d.watchProgress);
+        setEpisodeProgress(d.episodeProgress || {});
       })
       .catch(() => setMovie(null))
       .finally(() => setLoading(false));
@@ -140,12 +143,17 @@ function WatchContent() {
         <VideoPlayer
           key={activeStreamUrl}
           movieId={movie.id}
+          episodeId={currentEpisode?.id}
           localStorageKey={
             currentEpisode ? `cineflow:ep-progress:${currentEpisode.id}` : undefined
           }
           streamUrl={activeStreamUrl}
           posterUrl={activePoster}
-          initialProgressSeconds={currentEpisode ? 0 : progress?.progressSeconds || 0}
+          initialProgressSeconds={
+            currentEpisode
+              ? episodeProgress[currentEpisode.id]?.progressSeconds || 0
+              : progress?.progressSeconds || 0
+          }
           isAuthenticated={Boolean(user)}
           onEnded={() => {
             if (nextEpisode) setNextCountdown(8);
