@@ -10,6 +10,7 @@ import {
   Calendar,
   Clock,
   Film,
+  FolderPlus,
   ListVideo,
   Play,
   Share2,
@@ -23,6 +24,7 @@ import { SmartImage } from '@/components/ui/SmartImage';
 import { DetailSkeleton } from '@/components/ui/Skeletons';
 import { RelatedMovies } from '@/components/movie/RelatedMovies';
 import { MovieReviews } from '@/components/movie/MovieReviews';
+import { SaveToPlaylistModal } from '@/components/movie/SaveToPlaylistModal';
 import type { Episode, Movie, WatchProgress } from '@/types';
 
 interface MovieDetailClientProps {
@@ -49,6 +51,7 @@ export function MovieDetailClient({
   const [loading, setLoading] = useState(!initialMovie);
   const [toggling, setToggling] = useState(false);
   const [trailerOpen, setTrailerOpen] = useState(false);
+  const [playlistModalOpen, setPlaylistModalOpen] = useState(false);
   const [selectedSeason, setSelectedSeason] = useState<number>(
     initialEpisodes[0]?.seasonNumber ?? 1,
   );
@@ -287,6 +290,22 @@ export function MovieDetailClient({
 
               <button
                 type="button"
+                onClick={() => {
+                  if (!user) {
+                    toast('Vui lòng đăng nhập để lưu phim vào Bộ sưu tập.', 'info');
+                    router.push('/login');
+                    return;
+                  }
+                  setPlaylistModalOpen(true);
+                }}
+                className="inline-flex items-center gap-2 rounded-full border border-sky-200/20 bg-slate-900/60 px-5 py-3 text-sm font-medium text-sky-100 transition hover:border-sky-300/45 hover:bg-sky-950/60"
+              >
+                <FolderPlus className="h-4 w-4 text-sky-300" />
+                Bộ sưu tập
+              </button>
+
+              <button
+                type="button"
                 onClick={handleShare}
                 className="inline-flex items-center gap-2 rounded-full border border-sky-200/15 bg-slate-900/50 px-4 py-3 text-sm font-medium text-slate-300 transition hover:border-sky-300/40 hover:text-white"
               >
@@ -388,6 +407,13 @@ export function MovieDetailClient({
         currentMovieId={movie.id}
         primaryGenreSlug={movie.genres[0]?.slug}
         title="Có thể bạn cũng thích"
+      />
+
+      <SaveToPlaylistModal
+        open={playlistModalOpen}
+        movieId={movie.id}
+        movieTitle={movie.title}
+        onClose={() => setPlaylistModalOpen(false)}
       />
 
       {/* Inline Trailer Modal */}

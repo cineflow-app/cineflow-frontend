@@ -7,6 +7,7 @@ import {
   Bookmark,
   Clock,
   Compass,
+  FolderHeart,
   LogOut,
   Menu,
   Search,
@@ -83,6 +84,10 @@ export function Navbar() {
             <Link href="/explore" className={navLinkClass('/explore')}>
               <Compass className="h-4 w-4" />
               Khám phá
+            </Link>
+            <Link href="/playlists" className={navLinkClass('/playlists')}>
+              <FolderHeart className="h-4 w-4" />
+              Bộ sưu tập
             </Link>
             {user && (
               <>
@@ -189,6 +194,15 @@ export function Navbar() {
             >
               <Compass className="h-4 w-4" />
               Khám phá
+            </Link>
+            <Link
+              href="/playlists"
+              aria-current={pathname === '/playlists' ? 'page' : undefined}
+              onClick={() => setMobileOpen(false)}
+              className={navLinkClass('/playlists', true)}
+            >
+              <FolderHeart className="h-4 w-4" />
+              Bộ sưu tập
             </Link>
             {user && (
               <>

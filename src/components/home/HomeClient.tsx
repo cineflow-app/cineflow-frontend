@@ -109,6 +109,9 @@ export function HomeClient({
   const [animeYoutubeMovies, setAnimeYoutubeMovies] = useState<YoutubeMovieItem[]>(
     () => getCached<YoutubeMovieItem[]>('youtube:anime') || [],
   );
+  const [trendingMovies, setTrendingMovies] = useState<Movie[]>(
+    () => getCached<Movie[]>('movies:trending') || [],
+  );
   void initialTmdbConfigured;
   void tmdbMovies;
   void setTmdbMovies;
@@ -253,12 +256,26 @@ export function HomeClient({
     return list.length > 0 ? list : movies.slice(0, 4);
   }, [movies]);
 
+  useEffect(() => {
+    if (trendingMovies.length > 0) return;
+    void apiFetch<{ movies: Movie[] }>('/api/movies/trending?limit=10')
+      .then((d) => {
+        if (d.movies.length > 0) {
+          setTrendingMovies(d.movies);
+          setCached('movies:trending', d.movies, 120_000);
+        }
+      })
+      .catch(() => {});
+  }, [trendingMovies.length]);
+
   const topRatedMovies = useMemo(
     () =>
-      [...movies]
-        .sort((a, b) => b.releaseYear - a.releaseYear || b.rating - a.rating)
-        .slice(0, 12),
-    [movies],
+      trendingMovies.length > 0
+        ? trendingMovies
+        : [...movies]
+            .sort((a, b) => b.releaseYear - a.releaseYear || b.rating - a.rating)
+            .slice(0, 12),
+    [trendingMovies, movies],
   );
 
   const genreRows = useMemo(() => {

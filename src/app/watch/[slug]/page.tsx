@@ -47,6 +47,8 @@ function WatchContent() {
         setEpisodes(d.episodes || []);
         setProgress(d.watchProgress);
         setEpisodeProgress(d.episodeProgress || {});
+        // Ghi nhận lượt xem thật phục vụ bảng xếp hạng Top 10 Xu Hướng
+        void apiFetch(`/api/movies/${d.movie.id}/view`, { method: 'POST' }).catch(() => {});
       })
       .catch(() => setMovie(null))
       .finally(() => setLoading(false));

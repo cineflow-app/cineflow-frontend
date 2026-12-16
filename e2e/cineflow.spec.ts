@@ -255,5 +255,44 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
     expect(health.status).toBe('ok');
     expect(health.database).toBe('connected');
     expect(['memory', 'upstash-redis']).toContain(health.cacheBackend);
+
+    const offlineRes = await request.get('/offline.html');
+    expect(offlineRes.status()).toBe(200);
+  });
+
+  test('Top 10 Trending API returns ranked movies and Playlists page works end-to-end', async ({
+    page,
+    request,
+  }) => {
+    const trendingRes = await request.get('/api/movies/trending?limit=10');
+    expect(trendingRes.status()).toBe(200);
+    const trending = await trendingRes.json();
+    expect(Array.isArray(trending.movies)).toBe(true);
+    expect(trending.movies.length).toBeGreaterThan(0);
+
+    // Public playlists page loads cleanly
+    await page.goto('/playlists');
+    await expect(page.getByRole('heading', { name: /Bộ sưu tập phim/i })).toBeVisible();
+
+    // Demo login -> create playlist -> verify -> clean up
+    await page.goto('/login');
+    await page.getByTestId('demo-login-btn').click();
+    await page.waitForURL((url) => url.pathname === '/', { timeout: 25_000 });
+
+    await page.goto('/playlists');
+    const uniqueTitle = `E2E Test List ${Date.now()}`;
+    await page.locator('input[placeholder*="Tên bộ sưu tập"]').fill(uniqueTitle);
+    await page.getByRole('button', { name: /Tạo mới/i }).click();
+
+    await expect(page.getByRole('heading', { name: uniqueTitle }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+
+    // Clean up temporary test playlist
+    const card = page.locator('.glass-panel', { hasText: uniqueTitle }).first();
+    await card.getByRole('button', { name: /Xóa bộ sưu tập/i }).click();
+    await expect(page.getByRole('heading', { name: uniqueTitle })).toHaveCount(0, {
+      timeout: 10_000,
+    });
   });
 });

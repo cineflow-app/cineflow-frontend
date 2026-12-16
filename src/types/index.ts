@@ -24,6 +24,7 @@ export interface Movie {
   streamUrl: string;
   trailerUrl: string | null;
   rating: number;
+  viewCount?: number;
   featured: boolean;
   isSeries?: boolean;
   isPublished: boolean;
@@ -86,6 +87,33 @@ export interface WatchlistItem {
   movieId: string;
   createdAt: string;
   movie: Movie;
+}
+
+export interface PlaylistSummary {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  isPublic: boolean;
+  createdAt: string;
+  updatedAt: string;
+  movieCount: number;
+  movieIds?: string[];
+  previewPosters: string[];
+  owner?: { id: string; name: string };
+}
+
+export interface PlaylistDetail {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  isPublic: boolean;
+  createdAt: string;
+  updatedAt: string;
+  owner: { id: string; name: string };
+  isOwner: boolean;
+  movies: Movie[];
 }
 
 export interface ArchiveMovieItem {
