@@ -13,6 +13,7 @@ import {
   Search,
   Shield,
   User as UserIcon,
+  Users,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -88,6 +89,10 @@ export function Navbar() {
             <Link href="/playlists" className={navLinkClass('/playlists')}>
               <FolderHeart className="h-4 w-4" />
               Bộ sưu tập
+            </Link>
+            <Link href="/party" className={navLinkClass('/party')}>
+              <Users className="h-4 w-4" />
+              Xem chung
             </Link>
             {user && (
               <>
@@ -203,6 +208,15 @@ export function Navbar() {
             >
               <FolderHeart className="h-4 w-4" />
               Bộ sưu tập
+            </Link>
+            <Link
+              href="/party"
+              aria-current={pathname === '/party' ? 'page' : undefined}
+              onClick={() => setMobileOpen(false)}
+              className={navLinkClass('/party', true)}
+            >
+              <Users className="h-4 w-4" />
+              Xem chung
             </Link>
             {user && (
               <>

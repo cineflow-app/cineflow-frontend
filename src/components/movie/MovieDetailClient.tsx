@@ -15,6 +15,7 @@ import {
   Play,
   Share2,
   Star,
+  Users,
   X,
 } from 'lucide-react';
 import { apiFetch, extractYoutubeEmbedUrl, formatDuration } from '@/lib/api';
@@ -52,6 +53,7 @@ export function MovieDetailClient({
   const [toggling, setToggling] = useState(false);
   const [trailerOpen, setTrailerOpen] = useState(false);
   const [playlistModalOpen, setPlaylistModalOpen] = useState(false);
+  const [creatingParty, setCreatingParty] = useState(false);
   const [selectedSeason, setSelectedSeason] = useState<number>(
     initialEpisodes[0]?.seasonNumber ?? 1,
   );
@@ -302,6 +304,38 @@ export function MovieDetailClient({
               >
                 <FolderPlus className="h-4 w-4 text-sky-300" />
                 Bộ sưu tập
+              </button>
+
+              <button
+                type="button"
+                disabled={creatingParty}
+                onClick={async () => {
+                  if (!user) {
+                    toast('Vui lòng đăng nhập để tạo phòng Xem chung.', 'info');
+                    router.push('/login');
+                    return;
+                  }
+                  setCreatingParty(true);
+                  try {
+                    const res = await apiFetch<{ room: { code: string } }>('/api/watch-party', {
+                      method: 'POST',
+                      body: JSON.stringify({
+                        movieId: movie.id,
+                        ...(resumeEpisode ? { episodeId: resumeEpisode.id } : {}),
+                      }),
+                    });
+                    toast(`Đã tạo phòng xem chung ${res.room.code}!`);
+                    router.push(`/party/${res.room.code}`);
+                  } catch {
+                    toast('Không thể tạo phòng xem chung lúc này.', 'error');
+                  } finally {
+                    setCreatingParty(false);
+                  }
+                }}
+                className="inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-5 py-3 text-sm font-medium text-cyan-100 transition hover:border-cyan-300/60 hover:bg-cyan-400/20 disabled:opacity-50"
+              >
+                <Users className="h-4 w-4 text-cyan-300" />
+                {creatingParty ? 'Đang tạo phòng...' : 'Xem chung'}
               </button>
 
               <button

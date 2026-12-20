@@ -228,3 +228,52 @@ export type PreviewTarget =
   | { kind: 'local'; movie: Movie }
   | { kind: 'archive'; movie: ArchiveMovieItem }
   | { kind: 'tmdb'; movie: TmdbMovieSummary };
+
+export interface WatchPartyRoomSummary {
+  id: string;
+  code: string;
+  title: string;
+  isPlaying: boolean;
+  playbackTime: number;
+  effectivePlaybackTime: number;
+  lastSyncedAt: string;
+  isActive: boolean;
+  createdAt: string;
+  host: { id: string; name: string };
+  movie: {
+    id: string;
+    slug: string;
+    title: string;
+    posterUrl: string;
+    backdropUrl: string;
+    releaseYear: number;
+    durationSeconds: number;
+    rating: number;
+  };
+  messageCount: number;
+}
+
+export interface WatchPartyMessageItem {
+  id: string;
+  userId: string | null;
+  senderName: string;
+  content: string;
+  kind: 'CHAT' | 'SYSTEM' | 'REACTION';
+  createdAt: string;
+}
+
+export interface WatchPartyDetail {
+  id: string;
+  code: string;
+  title: string;
+  episodeId: string | null;
+  isPlaying: boolean;
+  playbackTime: number;
+  effectivePlaybackTime: number;
+  lastSyncedAt: string;
+  isActive: boolean;
+  isHost: boolean;
+  host: { id: string; name: string };
+  movie: Movie;
+  episodes: Episode[];
+}

@@ -324,4 +324,41 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
     });
     expect(anonStreamCheck.status()).toBe(401);
   });
+
+  test('Watch Party: create room -> send live chat & reaction -> close room cleanly', async ({
+    page,
+  }) => {
+    await page.goto('/party');
+    await expect(page.getByRole('heading', { name: /Xem phim chung dưới bầu trời sao/i })).toBeVisible();
+
+    // Demo login
+    await page.goto('/login');
+    await page.getByTestId('demo-login-btn').click();
+    await page.waitForURL((url) => url.pathname === '/', { timeout: 25_000 });
+
+    // Create a Watch Party room from /party
+    await page.goto('/party');
+    const uniqueRoomTitle = `E2E Party ${Date.now()}`;
+    await page.locator('#party-room-title').fill(uniqueRoomTitle);
+    await page.getByRole('button', { name: /Tạo phòng ngay/i }).click();
+
+    await page.waitForURL((url) => url.pathname.startsWith('/party/CF-'), { timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: uniqueRoomTitle })).toBeVisible({
+      timeout: 15_000,
+    });
+
+    // Send a realtime chat message
+    const chatMessage = `Chào phòng E2E ${Date.now()}`;
+    await page.locator('input[placeholder*="Nhập tin nhắn"]').fill(chatMessage);
+    await page.getByRole('button', { name: 'Gửi tin nhắn' }).click();
+    await expect(page.getByText(chatMessage)).toBeVisible({ timeout: 10_000 });
+
+    // Send a quick reaction
+    await page.getByRole('button', { name: 'Thả biểu cảm 🔥' }).click();
+
+    // Close the room cleanly so active rooms stay tidy
+    await page.getByRole('button', { name: /Kết thúc phòng/i }).click();
+    await page.getByRole('button', { name: 'Kết thúc phòng' }).last().click();
+    await expect(page.getByText('Phòng đã kết thúc').first()).toBeVisible({ timeout: 10_000 });
+  });
 });
