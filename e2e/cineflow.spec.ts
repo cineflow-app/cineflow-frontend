@@ -138,8 +138,10 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
     await page.goto('/login');
 
     await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Google/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /GitHub/i })).toBeVisible();
+    await expect(page.getByTestId('oauth-google-btn')).toBeVisible();
+    await expect(page.getByTestId('oauth-facebook-btn')).toBeVisible();
+    await expect(page.getByTestId('oauth-discord-btn')).toBeVisible();
+    await expect(page.getByTestId('oauth-github-btn')).toBeVisible();
 
     const pwdInput = page.locator('#login-password');
     await expect(pwdInput).toHaveAttribute('type', 'password');
@@ -173,9 +175,15 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
     });
   });
 
-  test('Register page validates password strength in real time', async ({ page }) => {
+  test('Register page shows Google/Facebook/Discord/GitHub sign-up and validates password strength', async ({
+    page,
+  }) => {
     await page.goto('/register');
     await expect(page.getByRole('heading', { name: 'Tạo tài khoản' })).toBeVisible();
+    await expect(page.getByTestId('oauth-google-btn')).toBeVisible();
+    await expect(page.getByTestId('oauth-facebook-btn')).toBeVisible();
+    await expect(page.getByTestId('oauth-discord-btn')).toBeVisible();
+    await expect(page.getByTestId('oauth-github-btn')).toBeVisible();
 
     const submitBtn = page.getByRole('button', { name: 'Tạo tài khoản ngay' });
     await expect(submitBtn).toBeDisabled();
@@ -370,6 +378,8 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
     expect(providersRes.status()).toBe(200);
     const providers = await providersRes.json();
     expect(typeof providers.google).toBe('boolean');
+    expect(typeof providers.facebook).toBe('boolean');
+    expect(typeof providers.discord).toBe('boolean');
     expect(typeof providers.github).toBe('boolean');
     expect(typeof providers.emailReset).toBe('boolean');
     expect(providers.demo).toBe(true);

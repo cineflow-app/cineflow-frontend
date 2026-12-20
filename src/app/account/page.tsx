@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   KeyRound,
   Laptop,
+  Link2,
   Loader2,
   LogOut,
   Save,
@@ -15,7 +16,18 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/ui/ToastProvider';
+import {
+  SOCIAL_PROVIDERS,
+  SocialProviderIcon,
+  type AuthProvidersResponse,
+} from '@/components/auth/SocialAuthButtons';
 import type { UserSession } from '@/types';
+
+interface LinkedSocialAccount {
+  provider: string;
+  email: string | null;
+  createdAt: string;
+}
 
 export default function AccountPage() {
   const { user, loading: authLoading, refreshUser } = useAuth();
@@ -31,12 +43,32 @@ export default function AccountPage() {
 
   const [sessions, setSessions] = useState<UserSession[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(true);
+  const [linkedAccounts, setLinkedAccounts] = useState<LinkedSocialAccount[]>([]);
+  const [configuredProviders, setConfiguredProviders] = useState<Record<string, boolean>>({});
 
   const loadSessions = async () => {
     setLoadingSessions(true);
     try {
-      const d = await apiFetch<{ sessions: UserSession[] }>('/api/auth/sessions');
-      setSessions(d.sessions);
+      const [sessionsRes, accountsRes, providersRes] = await Promise.all([
+        apiFetch<{ sessions: UserSession[] }>('/api/auth/sessions'),
+        apiFetch<{ accounts: LinkedSocialAccount[] }>('/api/auth/oauth/accounts').catch(() => ({
+          accounts: [],
+        })),
+        apiFetch<AuthProvidersResponse>('/api/auth/providers').catch(() => ({
+          google: false,
+          facebook: false,
+          discord: false,
+          github: false,
+        })),
+      ]);
+      setSessions(sessionsRes.sessions);
+      setLinkedAccounts(accountsRes.accounts);
+      setConfiguredProviders({
+        google: Boolean(providersRes.google),
+        facebook: Boolean(providersRes.facebook),
+        discord: Boolean(providersRes.discord),
+        github: Boolean(providersRes.github),
+      });
     } catch {
       setSessions([]);
     } finally {
@@ -217,6 +249,62 @@ export default function AccountPage() {
           </button>
         </form>
       </div>
+
+      {/* Linked Social Accounts */}
+      <section className="glass-panel space-y-4 rounded-3xl p-6">
+        <div>
+          <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+            <Link2 className="h-5 w-5 text-sky-300" />
+            Tài khoản mạng xã hội đã liên kết
+          </h2>
+          <p className="text-xs text-slate-400">
+            Đăng nhập 1 chạm bằng Google, Facebook, Discord hoặc GitHub cùng email sẽ tự động liên kết.
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          {SOCIAL_PROVIDERS.map((provider) => {
+            const linked = linkedAccounts.find((a) => a.provider === provider.id);
+            const isConfigured = Boolean(configuredProviders[provider.id]);
+            return (
+              <div
+                key={provider.id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-sky-200/12 bg-[#040b1d]/75 px-4 py-3"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <SocialProviderIcon provider={provider.id} />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-white">{provider.label}</p>
+                    <p className="truncate text-[11px] text-slate-400">
+                      {linked
+                        ? linked.email || 'Đã liên kết tài khoản'
+                        : isConfigured
+                          ? 'Sẵn sàng liên kết'
+                          : 'Chưa bật khóa OAuth'}
+                    </p>
+                  </div>
+                </div>
+                {linked ? (
+                  <span className="shrink-0 rounded-full border border-emerald-300/35 bg-emerald-950/60 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-200">
+                    Đã liên kết
+                  </span>
+                ) : isConfigured ? (
+                  <a
+                    href={`/api/auth/oauth/${provider.id}?intent=login`}
+                    className="shrink-0 rounded-full border border-sky-300/35 bg-sky-300/15 px-3 py-1 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-300/25"
+                  >
+                    Liên kết
+                  </a>
+                ) : (
+                  <span className="shrink-0 rounded-full border border-slate-600/40 bg-slate-900/60 px-2.5 py-0.5 text-[10px] text-slate-400">
+                    Chờ khóa
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Active Sessions */}
       <section className="glass-panel space-y-4 rounded-3xl p-6">

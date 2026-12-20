@@ -1,18 +1,20 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { ApiError } from '@/lib/api';
 import { useToast } from '@/components/ui/ToastProvider';
 import { AuthShell } from '@/components/auth/AuthShell';
+import { getOAuthErrorMessage, SocialAuthButtons } from '@/components/auth/SocialAuthButtons';
 
-export default function RegisterPage() {
+function RegisterContent() {
   const { register } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -20,6 +22,13 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const errParam = searchParams.get('error');
+    if (errParam) {
+      setError(getOAuthErrorMessage(errParam));
+    }
+  }, [searchParams]);
 
   const checks = useMemo(
     () => ({
@@ -57,8 +66,19 @@ export default function RegisterPage() {
     <AuthShell
       badge="Thành viên mới"
       title="Tạo tài khoản"
-      subtitle="Miễn phí 100% — tự động lưu tiến độ xem, danh sách yêu thích và đánh giá phim."
+      subtitle="Đăng ký nhanh bằng Google, Facebook, Discord, GitHub hoặc email — miễn phí 100%."
     >
+      {/* Quick Social Registration */}
+      <SocialAuthButtons mode="register" />
+
+      <div className="my-5 flex items-center gap-3">
+        <div className="h-px flex-1 bg-sky-200/12" />
+        <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase">
+          hoặc đăng ký bằng email
+        </span>
+        <div className="h-px flex-1 bg-sky-200/12" />
+      </div>
+
       {error && (
         <div className="mb-4 rounded-xl border border-rose-400/35 bg-rose-950/50 px-4 py-3 text-sm text-rose-200">
           {error}
@@ -182,5 +202,13 @@ export default function RegisterPage() {
         </Link>
       </p>
     </AuthShell>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto mt-10 h-96 max-w-5xl animate-pulse rounded-3xl bg-[#0a1733]/60" />}>
+      <RegisterContent />
+    </Suspense>
   );
 }
