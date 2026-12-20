@@ -1,18 +1,17 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
   Clock,
   Compass,
-  Film,
   Flame,
   Globe2,
   RotateCcw,
   Search,
   SlidersHorizontal,
   Sparkles,
-  TrendingUp,
   Tv,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
@@ -21,23 +20,21 @@ import { useAuth } from '@/hooks/useAuth';
 import { MovieCard } from '@/components/movie/MovieCard';
 import { HeroBillboard } from '@/components/movie/HeroBillboard';
 import { MovieRow } from '@/components/movie/MovieRow';
-import { QuickPreviewModal } from '@/components/movie/QuickPreviewModal';
-import {
-  ArchiveMovieCard,
-  TmdbMovieCard,
-  YoutubeMovieCard,
-} from '@/components/movie/ExternalMovieCards';
+import { YoutubeMovieCard } from '@/components/movie/ExternalMovieCards';
 import { InfiniteArchiveFeed } from '@/components/movie/InfiniteArchiveFeed';
 import { HeroSkeleton, MovieGridSkeleton } from '@/components/ui/Skeletons';
 import type {
-  ArchiveHomeRow,
   Genre,
   Movie,
   PreviewTarget,
-  TmdbMovieSummary,
   WatchHistoryItem,
   YoutubeMovieItem,
 } from '@/types';
+
+const QuickPreviewModal = dynamic(
+  () => import('@/components/movie/QuickPreviewModal').then((m) => m.QuickPreviewModal),
+  { ssr: false },
+);
 
 type SortOption =
   | 'featured'
@@ -61,20 +58,14 @@ type SectionOrderOption =
 interface HomeClientProps {
   initialMovies: Movie[];
   initialGenres: Genre[];
-  initialArchiveRows: ArchiveHomeRow[];
-  initialArchiveTotalAvailable: number;
-  initialTmdbMovies: TmdbMovieSummary[];
-  initialTmdbConfigured: boolean;
+  initialTrendingMovies: Movie[];
   hasServerData: boolean;
 }
 
 export function HomeClient({
   initialMovies,
   initialGenres,
-  initialArchiveRows,
-  initialArchiveTotalAvailable,
-  initialTmdbMovies,
-  initialTmdbConfigured,
+  initialTrendingMovies,
   hasServerData,
 }: HomeClientProps) {
   const { user } = useAuth();
@@ -85,21 +76,6 @@ export function HomeClient({
     () => (initialGenres.length ? initialGenres : getCached<Genre[]>('genres:all') || []),
   );
   const [history, setHistory] = useState<WatchHistoryItem[]>([]);
-  const [archiveRows, setArchiveRows] = useState<ArchiveHomeRow[]>(
-    () =>
-      initialArchiveRows.length
-        ? initialArchiveRows
-        : getCached<ArchiveHomeRow[]>('archive:home-rows') || [],
-  );
-  const [archiveTotalAvailable, setArchiveTotalAvailable] = useState<number>(
-    initialArchiveTotalAvailable,
-  );
-  const [tmdbMovies, setTmdbMovies] = useState<TmdbMovieSummary[]>(
-    () =>
-      initialTmdbMovies.length
-        ? initialTmdbMovies
-        : getCached<TmdbMovieSummary[]>('tmdb:home') || [],
-  );
   const [vnYoutubeMovies, setVnYoutubeMovies] = useState<YoutubeMovieItem[]>(
     () => getCached<YoutubeMovieItem[]>('youtube:vn') || [],
   );
@@ -110,11 +86,11 @@ export function HomeClient({
     () => getCached<YoutubeMovieItem[]>('youtube:anime') || [],
   );
   const [trendingMovies, setTrendingMovies] = useState<Movie[]>(
-    () => getCached<Movie[]>('movies:trending') || [],
+    () =>
+      initialTrendingMovies.length
+        ? initialTrendingMovies
+        : getCached<Movie[]>('movies:trending') || [],
   );
-  void initialTmdbConfigured;
-  void tmdbMovies;
-  void setTmdbMovies;
 
   const [search, setSearch] = useState('');
   const [selectedGenre, setSelectedGenre] = useState('');
@@ -135,9 +111,8 @@ export function HomeClient({
   useEffect(() => {
     if (initialMovies.length > 0) setCached('movies:home', initialMovies, 60_000);
     if (initialGenres.length > 0) setCached('genres:all', initialGenres, 120_000);
-    if (initialArchiveRows.length > 0) setCached('archive:home-rows', initialArchiveRows, 300_000);
-    if (initialTmdbMovies.length > 0) setCached('tmdb:home', initialTmdbMovies, 300_000);
-  }, [initialMovies, initialGenres, initialArchiveRows, initialTmdbMovies]);
+    if (initialTrendingMovies.length > 0) setCached('movies:trending', initialTrendingMovies, 120_000);
+  }, [initialMovies, initialGenres, initialTrendingMovies]);
 
   useEffect(() => {
     if (genres.length > 0) return;
@@ -158,19 +133,6 @@ export function HomeClient({
       .then((d) => setHistory(d.history.slice(0, 10)))
       .catch(() => setHistory([]));
   }, [user]);
-
-  useEffect(() => {
-    if (archiveRows.length > 0) return;
-    void apiFetch<{ rows: ArchiveHomeRow[]; totalAvailable: number }>(
-      '/api/catalog/archive/home-rows',
-    )
-      .then((d) => {
-        setArchiveRows(d.rows);
-        setArchiveTotalAvailable(d.totalAvailable);
-        setCached('archive:home-rows', d.rows, 300_000);
-      })
-      .catch(() => {});
-  }, [archiveRows.length]);
 
   useEffect(() => {
     if (vnYoutubeMovies.length === 0) {
@@ -198,10 +160,6 @@ export function HomeClient({
         .catch(() => {});
     }
   }, [vnYoutubeMovies.length, intlYoutubeMovies.length, animeYoutubeMovies.length]);
-
-  useEffect(() => {
-    // Homepage is 100% full-length playable movies (TMDB trailers live in /explore?tab=tmdb)
-  }, []);
 
   useEffect(() => {
     // If SSR already provided fresh unfiltered movies, skip redundant initial client fetch
@@ -613,7 +571,9 @@ export function HomeClient({
         </div>
       )}
 
-      <QuickPreviewModal target={previewTarget} onClose={() => setPreviewTarget(null)} />
+      {previewTarget ? (
+        <QuickPreviewModal target={previewTarget} onClose={() => setPreviewTarget(null)} />
+      ) : null}
     </div>
   );
 }

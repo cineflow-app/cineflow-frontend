@@ -1,18 +1,22 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { Compass, Film, Search, Sparkles, Tv } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
-import { useAuth } from '@/hooks/useAuth';
 import { YoutubeMovieCard } from '@/components/movie/ExternalMovieCards';
 import {
   InfiniteArchiveFeed,
   type ArchiveSortOption,
 } from '@/components/movie/InfiniteArchiveFeed';
-import { QuickPreviewModal } from '@/components/movie/QuickPreviewModal';
 import { MovieGridSkeleton } from '@/components/ui/Skeletons';
 import type { ArchiveMovieItem, PreviewTarget, YoutubeMovieItem } from '@/types';
+
+const QuickPreviewModal = dynamic(
+  () => import('@/components/movie/QuickPreviewModal').then((m) => m.QuickPreviewModal),
+  { ssr: false },
+);
 
 const ARCHIVE_CATEGORIES = [
   { id: 'all', label: 'Tất cả nổi bật' },
@@ -36,23 +40,18 @@ interface ExploreClientProps {
   initialArchiveMovies: ArchiveMovieItem[];
   initialArchiveTotal: number;
   initialArchiveTotalPages: number;
-  initialTmdbConfigured: boolean | null;
 }
 
 export function ExploreClient({
   initialArchiveMovies,
   initialArchiveTotal,
   initialArchiveTotalPages,
-  initialTmdbConfigured,
 }: ExploreClientProps) {
   const searchParams = useSearchParams();
-  const { user } = useAuth();
   const rawTab = searchParams.get('tab');
   const initialTab = rawTab === 'archive' ? 'archive' : 'youtube';
   const initialCategory = searchParams.get('category') || 'all';
   const initialRegion = (searchParams.get('region') as 'all' | 'vn' | 'intl' | 'anime') || 'all';
-  void user;
-  void initialTmdbConfigured;
 
   const [activeTab, setActiveTab] = useState<'archive' | 'youtube'>(initialTab);
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
@@ -314,7 +313,9 @@ export function ExploreClient({
         </section>
       )}
 
-      <QuickPreviewModal target={previewTarget} onClose={() => setPreviewTarget(null)} />
+      {previewTarget ? (
+        <QuickPreviewModal target={previewTarget} onClose={() => setPreviewTarget(null)} />
+      ) : null}
     </div>
   );
 }
