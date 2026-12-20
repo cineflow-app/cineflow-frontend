@@ -49,12 +49,42 @@ export interface ReviewItem {
   movieId: string;
   rating: number;
   comment: string;
+  isHidden?: boolean;
+  moderationNote?: string | null;
+  moderatedAt?: string | null;
   createdAt: string;
   user: {
     id: string;
     name: string;
     role: 'USER' | 'ADMIN';
   };
+}
+
+export interface AdminReviewItem extends ReviewItem {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    role: 'USER' | 'ADMIN';
+  };
+  movie: {
+    id: string;
+    slug: string;
+    title: string;
+  };
+}
+
+export interface StreamHealthCheckItem {
+  movieId: string;
+  slug: string;
+  title: string;
+  url: string;
+  streamType: 'hls' | 'mp4' | 'youtube' | 'other';
+  status: 'healthy' | 'degraded' | 'broken' | 'blocked';
+  httpStatus: number | null;
+  latencyMs: number;
+  checkedAt: string;
+  reason?: string;
 }
 
 export interface UserSession {

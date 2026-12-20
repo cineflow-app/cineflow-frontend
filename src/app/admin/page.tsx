@@ -2,10 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import {
+  Activity,
   Download,
+  Film,
   Layers,
   ListVideo,
   Loader2,
+  MessageSquare,
   Pencil,
   Plus,
   Save,
@@ -21,6 +24,8 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SmartImage } from '@/components/ui/SmartImage';
 import { AdminAnalyticsDashboard } from '@/components/admin/AdminAnalyticsDashboard';
+import { AdminReviewsModeration } from '@/components/admin/AdminReviewsModeration';
+import { AdminStreamHealth } from '@/components/admin/AdminStreamHealth';
 import type { ArchiveMovieItem, Episode, Genre, Movie } from '@/types';
 
 const EMPTY_FORM = {
@@ -41,6 +46,7 @@ const EMPTY_FORM = {
 export default function AdminPage() {
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState<'catalog' | 'reviews' | 'streams'>('catalog');
   const [movies, setMovies] = useState<Movie[]>([]);
   const [genres, setGenres] = useState<Genre[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -265,11 +271,45 @@ export default function AdminPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="flex items-center gap-2 text-2xl font-bold text-white">
-        <Shield className="h-6 w-6 text-sky-300" />
-        Quản trị Kho phim
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-white">
+          <Shield className="h-6 w-6 text-sky-300" />
+          Quản trị CineFlow
+        </h1>
 
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: 'catalog', label: 'Kho phim & Phân tích', icon: Film },
+              { id: 'reviews', label: 'Kiểm duyệt Bình luận', icon: MessageSquare },
+              { id: 'streams', label: 'Sức khỏe Luồng phát', icon: Activity },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
+                  activeTab === tab.id
+                    ? 'starlight-btn'
+                    : 'border border-sky-200/15 bg-[#040a1a]/75 text-slate-300 hover:border-sky-300/45 hover:text-white'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {activeTab === 'reviews' && <AdminReviewsModeration />}
+      {activeTab === 'streams' && <AdminStreamHealth movies={movies} />}
+
+      {activeTab === 'catalog' && (
+        <div className="space-y-8">
       {message && (
         <div className="rounded-xl border border-sky-300/30 bg-sky-950/60 px-4 py-2.5 text-sm text-sky-200">
           {message}
@@ -722,6 +762,8 @@ export default function AdminPage() {
         onConfirm={handleDeleteConfirm}
         onCancel={() => setPendingDelete(null)}
       />
+        </div>
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Loader2, MessageSquare, Send, Star, Trash2 } from 'lucide-react';
+import { ChevronDown, EyeOff, Loader2, MessageSquare, Send, Star, Trash2 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -12,45 +12,79 @@ interface MovieReviewsProps {
   movieId: string;
 }
 
+type ReviewSort = 'newest' | 'highest' | 'lowest';
+
+interface ReviewsResponse {
+  reviews: ReviewItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasMore: boolean;
+  averageRating: number | null;
+  myReview?: ReviewItem | null;
+}
+
+const PAGE_LIMIT = 6;
+
 export function MovieReviews({ movieId }: MovieReviewsProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [sort, setSort] = useState<ReviewSort>('newest');
   const [averageRating, setAverageRating] = useState<number | null>(null);
+  const [myReview, setMyReview] = useState<ReviewItem | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [rating, setRating] = useState(9);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const loadReviews = async () => {
+  const loadReviews = async (targetPage = 1, append = false, targetSort: ReviewSort = sort) => {
     try {
-      const d = await apiFetch<{
-        reviews: ReviewItem[];
-        total: number;
-        averageRating: number | null;
-      }>(`/api/reviews/${movieId}`);
-      setReviews(d.reviews);
+      const params = new URLSearchParams({
+        page: String(targetPage),
+        limit: String(PAGE_LIMIT),
+        sort: targetSort,
+      });
+      const d = await apiFetch<ReviewsResponse>(`/api/reviews/${movieId}?${params.toString()}`);
+
+      setReviews((prev) => (append ? [...prev, ...d.reviews] : d.reviews));
+      setTotal(d.total);
+      setPage(d.page);
+      setHasMore(Boolean(d.hasMore));
       setAverageRating(d.averageRating);
 
-      if (user) {
-        const mine = d.reviews.find((r) => r.userId === user.id);
-        if (mine) {
-          setRating(mine.rating);
-          setComment(mine.comment);
+      if (!append) {
+        const own = d.myReview ?? (user ? d.reviews.find((r) => r.userId === user.id) ?? null : null);
+        setMyReview(own);
+        if (own) {
+          setRating(own.rating);
+          setComment(own.comment);
         }
       }
     } catch {
       // Ignore non-critical error
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   };
 
   useEffect(() => {
     setLoading(true);
-    void loadReviews();
+    void loadReviews(1, false, sort);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [movieId, user?.id]);
+  }, [movieId, user?.id, sort]);
+
+  const handleLoadMore = () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    void loadReviews(page + 1, true, sort);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,7 +96,7 @@ export function MovieReviews({ movieId }: MovieReviewsProps) {
         body: JSON.stringify({ rating, comment }),
       });
       toast('Đã gửi đánh giá của bạn!');
-      await loadReviews();
+      await loadReviews(1, false, sort);
     } catch (err) {
       toast(err instanceof ApiError ? err.message : 'Không thể gửi đánh giá.', 'error');
     } finally {
@@ -73,31 +107,64 @@ export function MovieReviews({ movieId }: MovieReviewsProps) {
   const handleDeleteOwn = async () => {
     await apiFetch(`/api/reviews/${movieId}`, { method: 'DELETE' });
     setComment('');
+    setMyReview(null);
     toast('Đã xóa đánh giá của bạn.', 'info');
-    await loadReviews();
+    await loadReviews(1, false, sort);
+  };
+
+  const handleAdminHide = async (reviewId: string) => {
+    await apiFetch(`/api/reviews/admin/${reviewId}/moderate`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isHidden: true, moderationNote: 'Ẩn nhanh từ trang chi tiết phim' }),
+    });
+    toast('Đã ẩn bình luận vi phạm.', 'info');
+    await loadReviews(1, false, sort);
   };
 
   const handleAdminDelete = async (reviewId: string) => {
     await apiFetch(`/api/reviews/admin/${reviewId}`, { method: 'DELETE' });
     toast('Đã xóa bình luận.', 'info');
-    await loadReviews();
+    await loadReviews(1, false, sort);
   };
-
-  const myReview = user ? reviews.find((r) => r.userId === user.id) : null;
 
   return (
     <section className="glass-panel space-y-6 rounded-3xl p-6 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-bold text-white">
-          <MessageSquare className="h-5 w-5 text-sky-300" />
-          Đánh giá & Bình luận ({reviews.length})
-        </h2>
-        {averageRating !== null && (
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-300/25 bg-sky-300/12 px-3.5 py-1 text-sm font-bold text-sky-200">
-            <Star className="h-4 w-4 fill-sky-300 text-sky-300" />
-            {averageRating.toFixed(1)} / 10
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="flex items-center gap-2 text-xl font-bold text-white">
+            <MessageSquare className="h-5 w-5 text-sky-300" />
+            Đánh giá & Bình luận ({total})
+          </h2>
+          {averageRating !== null && (
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-300/25 bg-sky-300/12 px-3.5 py-1 text-sm font-bold text-sky-200">
+              <Star className="h-4 w-4 fill-sky-300 text-sky-300" />
+              {averageRating.toFixed(1)} / 10
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/75 p-1 text-xs">
+          {(
+            [
+              { id: 'newest', label: 'Mới nhất' },
+              { id: 'highest', label: 'Điểm cao' },
+              { id: 'lowest', label: 'Điểm thấp' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setSort(opt.id)}
+              className={`rounded-full px-3 py-1 font-medium transition ${
+                sort === opt.id
+                  ? 'bg-sky-300/20 text-sky-200'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Review Form */}
@@ -216,20 +283,48 @@ export function MovieReviews({ movieId }: MovieReviewsProps) {
                     {r.rating}/10
                   </span>
                   {user?.role === 'ADMIN' && (
-                    <button
-                      type="button"
-                      onClick={() => handleAdminDelete(r.id)}
-                      title="Xóa bình luận"
-                      className="rounded-lg p-1 text-slate-500 transition hover:text-rose-300"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleAdminHide(r.id)}
+                        title="Ẩn bình luận"
+                        className="rounded-lg p-1 text-slate-500 transition hover:text-amber-300"
+                      >
+                        <EyeOff className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAdminDelete(r.id)}
+                        title="Xóa bình luận"
+                        className="rounded-lg p-1 text-slate-500 transition hover:text-rose-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-slate-200">{r.comment}</p>
             </div>
           ))}
+
+          {hasMore && (
+            <div className="pt-2 text-center">
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={handleLoadMore}
+                className="inline-flex items-center gap-2 rounded-full border border-sky-200/20 bg-[#040a1a]/75 px-5 py-2 text-xs font-semibold text-sky-200 transition hover:border-sky-300/50 hover:bg-sky-300/10 disabled:opacity-50"
+              >
+                {loadingMore ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+                Xem thêm bình luận ({total - reviews.length} còn lại)
+              </button>
+            </div>
+          )}
         </div>
       )}
     </section>

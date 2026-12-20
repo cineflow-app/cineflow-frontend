@@ -295,4 +295,33 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
       timeout: 10_000,
     });
   });
+
+  test('Reviews pagination API & Admin RBAC protection for moderation and stream checker', async ({
+    request,
+  }) => {
+    const moviesRes = await request.get('/api/movies?limit=1');
+    expect(moviesRes.status()).toBe(200);
+    const moviesData = await moviesRes.json();
+    const firstMovie = moviesData.movies?.[0];
+    expect(firstMovie?.id).toBeTruthy();
+
+    const reviewsRes = await request.get(
+      `/api/reviews/${firstMovie.id}?page=1&limit=5&sort=highest`,
+    );
+    expect(reviewsRes.status()).toBe(200);
+    const reviewsData = await reviewsRes.json();
+    expect(Array.isArray(reviewsData.reviews)).toBe(true);
+    expect(typeof reviewsData.total).toBe('number');
+    expect(typeof reviewsData.totalPages).toBe('number');
+    expect(typeof reviewsData.hasMore).toBe('boolean');
+
+    // Unauthenticated users must receive 401 on admin moderation & stream checker APIs
+    const anonAdminReviews = await request.get('/api/reviews/admin/list');
+    expect(anonAdminReviews.status()).toBe(401);
+
+    const anonStreamCheck = await request.post('/api/movies/admin/check-streams', {
+      data: { limit: 3 },
+    });
+    expect(anonStreamCheck.status()).toBe(401);
+  });
 });
