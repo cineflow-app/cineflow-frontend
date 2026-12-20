@@ -38,11 +38,17 @@ function LoginContent() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
   const [providers, setProviders] = useState({ google: false, github: false });
 
   useEffect(() => {
+    const resetParam = searchParams.get('reset');
+    if (resetParam === 'success') {
+      setNotice('Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.');
+    }
+
     const errParam = searchParams.get('error');
     if (errParam) {
       const messages: Record<string, string> = {
@@ -153,6 +159,12 @@ function LoginContent() {
         <div className="h-px flex-1 bg-sky-200/12" />
       </div>
 
+      {notice && (
+        <div className="mb-4 rounded-xl border border-emerald-400/35 bg-emerald-950/45 px-4 py-3 text-sm text-emerald-200">
+          {notice}
+        </div>
+      )}
+
       {error && (
         <div className="mb-4 rounded-xl border border-rose-400/35 bg-rose-950/50 px-4 py-3 text-sm text-rose-200">
           {error}
@@ -177,12 +189,17 @@ function LoginContent() {
         </div>
 
         <div>
-          <label
-            htmlFor="login-password"
-            className="mb-1.5 block text-xs font-medium text-sky-100/90"
-          >
-            Mật khẩu
-          </label>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label htmlFor="login-password" className="text-xs font-medium text-sky-100/90">
+              Mật khẩu
+            </label>
+            <Link
+              href="/forgot-password"
+              className="text-xs font-medium text-sky-300 transition hover:text-sky-200 hover:underline"
+            >
+              Quên mật khẩu?
+            </Link>
+          </div>
           <div className="relative">
             <input
               id="login-password"
