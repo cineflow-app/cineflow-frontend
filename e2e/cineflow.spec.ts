@@ -134,14 +134,22 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
 
   test('Authenticated user journey: Demo Login -> Watchlist -> History -> Account -> Logout', async ({
     page,
+    request,
   }) => {
+    const providersRes = await request.get('/api/auth/providers');
+    const providers = (await providersRes.json()) as Record<string, boolean>;
+
     await page.goto('/login');
 
     await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
-    await expect(page.getByTestId('oauth-google-btn')).toBeVisible();
-    await expect(page.getByTestId('oauth-facebook-btn')).toBeVisible();
-    await expect(page.getByTestId('oauth-discord-btn')).toBeVisible();
-    await expect(page.getByTestId('oauth-github-btn')).toBeVisible();
+    for (const key of ['google', 'facebook', 'discord', 'github'] as const) {
+      const btn = page.getByTestId(`oauth-${key}-btn`);
+      if (providers[key]) {
+        await expect(btn).toBeVisible({ timeout: 10_000 });
+      } else {
+        await expect(btn).toHaveCount(0);
+      }
+    }
 
     const pwdInput = page.locator('#login-password');
     await expect(pwdInput).toHaveAttribute('type', 'password');
@@ -175,15 +183,23 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
     });
   });
 
-  test('Register page shows Google/Facebook/Discord/GitHub sign-up and validates password strength', async ({
+  test('Register page shows only active social providers and validates password strength', async ({
     page,
+    request,
   }) => {
+    const providersRes = await request.get('/api/auth/providers');
+    const providers = (await providersRes.json()) as Record<string, boolean>;
+
     await page.goto('/register');
     await expect(page.getByRole('heading', { name: 'Tạo tài khoản' })).toBeVisible();
-    await expect(page.getByTestId('oauth-google-btn')).toBeVisible();
-    await expect(page.getByTestId('oauth-facebook-btn')).toBeVisible();
-    await expect(page.getByTestId('oauth-discord-btn')).toBeVisible();
-    await expect(page.getByTestId('oauth-github-btn')).toBeVisible();
+    for (const key of ['google', 'facebook', 'discord', 'github'] as const) {
+      const btn = page.getByTestId(`oauth-${key}-btn`);
+      if (providers[key]) {
+        await expect(btn).toBeVisible({ timeout: 10_000 });
+      } else {
+        await expect(btn).toHaveCount(0);
+      }
+    }
 
     const submitBtn = page.getByRole('button', { name: 'Tạo tài khoản ngay' });
     await expect(submitBtn).toBeDisabled();

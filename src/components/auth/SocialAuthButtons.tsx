@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api';
-import { useToast } from '@/components/ui/ToastProvider';
 
 export type SocialProviderId = 'google' | 'facebook' | 'discord' | 'github';
 
@@ -47,12 +46,18 @@ export const SOCIAL_PROVIDERS: ReadonlyArray<{
   },
 ];
 
+export function filterActiveSocialProviders(
+  providers: Partial<Record<SocialProviderId, boolean>>,
+) {
+  return SOCIAL_PROVIDERS.filter((p) => Boolean(providers[p.id]));
+}
+
 export function getOAuthErrorMessage(errCode: string): string {
   const messages: Record<string, string> = {
-    google_not_configured: 'Google OAuth chưa được bật khóa ứng dụng trên máy chủ.',
-    facebook_not_configured: 'Facebook OAuth chưa được bật khóa ứng dụng trên máy chủ.',
-    discord_not_configured: 'Discord OAuth chưa được bật khóa ứng dụng trên máy chủ.',
-    github_not_configured: 'GitHub OAuth chưa được bật khóa ứng dụng trên máy chủ.',
+    google_not_configured: 'Google OAuth hiện tạm ngưng. Vui lòng dùng phương thức khác.',
+    facebook_not_configured: 'Facebook OAuth hiện tạm ngưng. Vui lòng dùng phương thức khác.',
+    discord_not_configured: 'Discord OAuth hiện tạm ngưng. Vui lòng dùng phương thức khác.',
+    github_not_configured: 'GitHub OAuth hiện tạm ngưng. Vui lòng dùng phương thức khác.',
     oauth_state_invalid: 'Phiên xác thực OAuth đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.',
     oauth_no_email: 'Không lấy được email đã xác minh từ tài khoản mạng xã hội.',
     oauth_denied: 'Bạn đã hủy cấp quyền đăng nhập từ nhà cung cấp mạng xã hội.',
@@ -113,10 +118,11 @@ export function SocialProviderIcon({ provider }: { provider: SocialProviderId })
 
 interface SocialAuthButtonsProps {
   mode: 'login' | 'register';
+  dividerLabel?: string;
 }
 
-export function SocialAuthButtons({ mode }: SocialAuthButtonsProps) {
-  const { toast } = useToast();
+export function SocialAuthButtons({ mode, dividerLabel }: SocialAuthButtonsProps) {
+  const [loading, setLoading] = useState(true);
   const [providers, setProviders] = useState<AuthProvidersResponse>({
     google: false,
     facebook: false,
@@ -125,59 +131,92 @@ export function SocialAuthButtons({ mode }: SocialAuthButtonsProps) {
   });
 
   useEffect(() => {
+    let active = true;
     void apiFetch<AuthProvidersResponse>('/api/auth/providers')
-      .then((d) =>
+      .then((d) => {
+        if (!active) return;
         setProviders({
           google: Boolean(d.google),
           facebook: Boolean(d.facebook),
           discord: Boolean(d.discord),
           github: Boolean(d.github),
-        }),
-      )
-      .catch(() => {});
+        });
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleClick = (provider: (typeof SOCIAL_PROVIDERS)[number]) => {
-    if (!providers[provider.id]) {
-      toast(
-        `${provider.label} OAuth đã sẵn sàng trên CineFlow — chỉ cần thêm ${provider.envHint} trên Vercel Backend để kích hoạt!`,
-        'info',
-      );
-      return;
-    }
-    window.location.href = `/api/auth/oauth/${provider.id}?intent=${mode}`;
-  };
+  if (loading) {
+    return (
+      <div className="space-y-3">
+        <div className="h-10 w-full animate-pulse rounded-xl bg-sky-200/8" />
+        {dividerLabel && (
+          <div className="my-5 flex items-center gap-3">
+            <div className="h-px flex-1 bg-sky-200/12" />
+            <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase">
+              {dividerLabel}
+            </span>
+            <div className="h-px flex-1 bg-sky-200/12" />
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const activeProviders = filterActiveSocialProviders(providers);
+  if (activeProviders.length === 0) {
+    return null;
+  }
+
+  const gridClass = activeProviders.length === 1 ? 'grid-cols-1' : 'grid-cols-2';
 
   return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-2.5">
-        {SOCIAL_PROVIDERS.map((provider) => {
-          const isReady = providers[provider.id];
-          return (
-            <button
-              key={provider.id}
-              type="button"
-              onClick={() => handleClick(provider)}
-              data-testid={`oauth-${provider.id}-btn`}
-              className={`relative flex items-center justify-center gap-2 rounded-xl border border-sky-200/18 bg-[#040b1d]/85 px-3 py-2.5 text-xs font-semibold text-slate-100 transition ${provider.hoverClass}`}
-            >
-              <SocialProviderIcon provider={provider.id} />
-              <span>{provider.label}</span>
-              {isReady && (
-                <span
-                  title="Đã kích hoạt trên máy chủ"
-                  className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]"
-                />
-              )}
-            </button>
-          );
-        })}
+    <div>
+      <div className="space-y-2">
+        <div className={`grid gap-2.5 ${gridClass}`}>
+          {activeProviders.map((provider, idx) => {
+            const spanLast = activeProviders.length === 3 && idx === 2 ? 'col-span-2' : '';
+            const actionText =
+              activeProviders.length === 1
+                ? mode === 'register'
+                  ? `Đăng ký nhanh bằng ${provider.label}`
+                  : `Tiếp tục với ${provider.label}`
+                : provider.label;
+
+            return (
+              <a
+                key={provider.id}
+                href={`/api/auth/oauth/${provider.id}?intent=${mode}`}
+                data-testid={`oauth-${provider.id}-btn`}
+                className={`relative flex items-center justify-center gap-2 rounded-xl border border-sky-200/18 bg-[#040b1d]/85 px-3 py-2.5 text-xs font-semibold text-slate-100 transition ${provider.hoverClass} ${spanLast}`}
+              >
+                <SocialProviderIcon provider={provider.id} />
+                <span>{actionText}</span>
+              </a>
+            );
+          })}
+        </div>
+        <p className="text-center text-[11px] text-slate-400">
+          {mode === 'register'
+            ? 'Tự động tạo tài khoản CineFlow & đăng nhập chỉ với 1 chạm.'
+            : 'Hỗ trợ đăng nhập & tự động liên kết tài khoản cùng email.'}
+        </p>
       </div>
-      <p className="text-center text-[11px] text-slate-400">
-        {mode === 'register'
-          ? 'Tự động tạo tài khoản CineFlow & đăng nhập chỉ với 1 chạm.'
-          : 'Hỗ trợ đăng nhập & tự động liên kết tài khoản cùng email.'}
-      </p>
+
+      {dividerLabel && (
+        <div className="my-5 flex items-center gap-3">
+          <div className="h-px flex-1 bg-sky-200/12" />
+          <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase">
+            {dividerLabel}
+          </span>
+          <div className="h-px flex-1 bg-sky-200/12" />
+        </div>
+      )}
     </div>
   );
 }

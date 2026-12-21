@@ -66,18 +66,10 @@ function RegisterContent() {
     <AuthShell
       badge="Thành viên mới"
       title="Tạo tài khoản"
-      subtitle="Đăng ký nhanh bằng Google, Facebook, Discord, GitHub hoặc email — miễn phí 100%."
+      subtitle="Miễn phí 100% — tự động lưu tiến độ xem, danh sách yêu thích và đánh giá phim."
     >
-      {/* Quick Social Registration */}
-      <SocialAuthButtons mode="register" />
-
-      <div className="my-5 flex items-center gap-3">
-        <div className="h-px flex-1 bg-sky-200/12" />
-        <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase">
-          hoặc đăng ký bằng email
-        </span>
-        <div className="h-px flex-1 bg-sky-200/12" />
-      </div>
+      {/* Quick Social Registration (only shows active configured providers) */}
+      <SocialAuthButtons mode="register" dividerLabel="hoặc đăng ký bằng email" />
 
       {error && (
         <div className="mb-4 rounded-xl border border-rose-400/35 bg-rose-950/50 px-4 py-3 text-sm text-rose-200">

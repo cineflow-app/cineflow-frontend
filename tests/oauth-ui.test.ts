@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  filterActiveSocialProviders,
   getOAuthErrorMessage,
   SOCIAL_PROVIDERS,
 } from '@/components/auth/SocialAuthButtons';
 
-describe('SocialAuthButtons — Providers & Error Mapping', () => {
+describe('SocialAuthButtons — Active Provider Filtering & Error Mapping', () => {
   it('exposes Google, Facebook, Discord, and GitHub providers with non-empty metadata', () => {
     const ids = SOCIAL_PROVIDERS.map((p) => p.id);
     expect(ids).toEqual(['google', 'facebook', 'discord', 'github']);
@@ -12,6 +13,18 @@ describe('SocialAuthButtons — Providers & Error Mapping', () => {
       expect(provider.label.length).toBeGreaterThan(0);
       expect(provider.envHint).toContain('_CLIENT_ID');
     }
+  });
+
+  it('auto-hides unconfigured providers and returns only live enabled providers', () => {
+    expect(filterActiveSocialProviders({ google: false, facebook: false, discord: false, github: true }).map((p) => p.id)).toEqual([
+      'github',
+    ]);
+    expect(filterActiveSocialProviders({ google: true, discord: true, github: true }).map((p) => p.id)).toEqual([
+      'google',
+      'discord',
+      'github',
+    ]);
+    expect(filterActiveSocialProviders({})).toEqual([]);
   });
 
   it('maps every OAuth error code to a user-friendly Vietnamese message', () => {
