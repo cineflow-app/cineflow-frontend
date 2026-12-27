@@ -2,17 +2,27 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, EyeOff, Loader2, MessageSquare, Send, Star, Trash2 } from 'lucide-react';
+import {
+  ChevronDown,
+  CornerDownRight,
+  EyeOff,
+  Loader2,
+  MessageSquare,
+  Send,
+  Star,
+  ThumbsUp,
+  Trash2,
+} from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/ui/ToastProvider';
-import type { ReviewItem } from '@/types';
+import type { ReviewItem, ReviewReplyItem } from '@/types';
 
 interface MovieReviewsProps {
   movieId: string;
 }
 
-type ReviewSort = 'newest' | 'highest' | 'lowest';
+type ReviewSort = 'newest' | 'helpful' | 'highest' | 'lowest';
 
 interface ReviewsResponse {
   reviews: ReviewItem[];
@@ -42,6 +52,12 @@ export function MovieReviews({ movieId }: MovieReviewsProps) {
   const [rating, setRating] = useState(9);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Social interactions: likes & threaded replies
+  const [likingId, setLikingId] = useState<string | null>(null);
+  const [openReplies, setOpenReplies] = useState<Record<string, boolean>>({});
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replySubmittingId, setReplySubmittingId] = useState<string | null>(null);
 
   const loadReviews = async (targetPage = 1, append = false, targetSort: ReviewSort = sort) => {
     try {
@@ -112,6 +128,86 @@ export function MovieReviews({ movieId }: MovieReviewsProps) {
     await loadReviews(1, false, sort);
   };
 
+  const handleToggleLike = async (reviewId: string) => {
+    if (!user) {
+      toast('Vui lòng đăng nhập để thích bình luận này.', 'info');
+      return;
+    }
+    if (likingId === reviewId) return;
+    setLikingId(reviewId);
+    try {
+      const res = await apiFetch<{ liked: boolean; likesCount: number }>(
+        `/api/reviews/${reviewId}/like`,
+        { method: 'POST' },
+      );
+      setReviews((prev) =>
+        prev.map((r) =>
+          r.id === reviewId ? { ...r, likedByMe: res.liked, likesCount: res.likesCount } : r,
+        ),
+      );
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : 'Không thể cập nhật lượt thích.', 'error');
+    } finally {
+      setLikingId(null);
+    }
+  };
+
+  const handleCreateReply = async (e: React.FormEvent, reviewId: string) => {
+    e.preventDefault();
+    if (!user) {
+      toast('Vui lòng đăng nhập để trả lời bình luận.', 'info');
+      return;
+    }
+    const content = (replyDrafts[reviewId] || '').trim();
+    if (content.length < 2) return;
+
+    setReplySubmittingId(reviewId);
+    try {
+      const res = await apiFetch<{ reply: ReviewReplyItem }>(`/api/reviews/${reviewId}/replies`, {
+        method: 'POST',
+        body: JSON.stringify({ content }),
+      });
+      setReviews((prev) =>
+        prev.map((r) =>
+          r.id === reviewId
+            ? {
+                ...r,
+                repliesCount: (r.repliesCount ?? r.replies?.length ?? 0) + 1,
+                replies: [...(r.replies ?? []), res.reply],
+              }
+            : r,
+        ),
+      );
+      setReplyDrafts((prev) => ({ ...prev, [reviewId]: '' }));
+      setOpenReplies((prev) => ({ ...prev, [reviewId]: true }));
+      toast('Đã gửi phản hồi!');
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : 'Không thể gửi phản hồi.', 'error');
+    } finally {
+      setReplySubmittingId(null);
+    }
+  };
+
+  const handleDeleteReply = async (reviewId: string, replyId: string) => {
+    try {
+      await apiFetch(`/api/reviews/replies/${replyId}`, { method: 'DELETE' });
+      setReviews((prev) =>
+        prev.map((r) =>
+          r.id === reviewId
+            ? {
+                ...r,
+                repliesCount: Math.max(0, (r.repliesCount ?? r.replies?.length ?? 1) - 1),
+                replies: (r.replies ?? []).filter((rep) => rep.id !== replyId),
+              }
+            : r,
+        ),
+      );
+      toast('Đã xóa phản hồi.', 'info');
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : 'Không thể xóa phản hồi.', 'error');
+    }
+  };
+
   const handleAdminHide = async (reviewId: string) => {
     await apiFetch(`/api/reviews/admin/${reviewId}/moderate`, {
       method: 'PATCH',
@@ -143,10 +239,11 @@ export function MovieReviews({ movieId }: MovieReviewsProps) {
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#040a1a]/75 p-1 text-xs">
+        <div className="flex flex-wrap items-center gap-1 rounded-full border border-sky-200/15 bg-[#040a1a]/75 p-1 text-xs">
           {(
             [
               { id: 'newest', label: 'Mới nhất' },
+              { id: 'helpful', label: 'Hữu ích nhất' },
               { id: 'highest', label: 'Điểm cao' },
               { id: 'lowest', label: 'Điểm thấp' },
             ] as const
@@ -252,61 +349,193 @@ export function MovieReviews({ movieId }: MovieReviewsProps) {
         </p>
       ) : (
         <div className="space-y-3">
-          {reviews.map((r) => (
-            <div
-              key={r.id}
-              className="rounded-2xl border border-sky-200/10 bg-[#040a1a]/60 p-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full border border-sky-300/30 bg-sky-300/15 text-xs font-bold text-sky-200">
-                    {r.user.name.slice(0, 1).toUpperCase()}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-white">{r.user.name}</span>
-                      {r.user.role === 'ADMIN' && (
-                        <span className="rounded-full bg-sky-300/20 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
-                          ADMIN
-                        </span>
-                      )}
+          {reviews.map((r) => {
+            const likesCount = r.likesCount ?? 0;
+            const likedByMe = Boolean(r.likedByMe);
+            const replies = r.replies ?? [];
+            const repliesCount = r.repliesCount ?? replies.length;
+            const isThreadOpen = Boolean(openReplies[r.id]) || replies.length > 0;
+            const showReplyForm = Boolean(openReplies[r.id]);
+
+            return (
+              <div
+                key={r.id}
+                data-testid="review-card"
+                className="rounded-2xl border border-sky-200/10 bg-[#040a1a]/60 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full border border-sky-300/30 bg-sky-300/15 text-xs font-bold text-sky-200">
+                      {r.user.name.slice(0, 1).toUpperCase()}
                     </div>
-                    <p className="text-[11px] text-slate-400">
-                      {new Date(r.createdAt).toLocaleDateString('vi-VN')}
-                    </p>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-white">{r.user.name}</span>
+                        {r.user.role === 'ADMIN' && (
+                          <span className="rounded-full bg-sky-300/20 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
+                            ADMIN
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        {new Date(r.createdAt).toLocaleDateString('vi-VN')}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-sky-200/20 bg-sky-300/12 px-2.5 py-0.5 text-xs font-bold text-sky-200">
+                      <Star className="h-3 w-3 fill-sky-300 text-sky-300" />
+                      {r.rating}/10
+                    </span>
+                    {user?.role === 'ADMIN' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleAdminHide(r.id)}
+                          title="Ẩn bình luận"
+                          className="rounded-lg p-1 text-slate-500 transition hover:text-amber-300"
+                        >
+                          <EyeOff className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAdminDelete(r.id)}
+                          title="Xóa bình luận"
+                          className="rounded-lg p-1 text-slate-500 transition hover:text-rose-300"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-sky-200/20 bg-sky-300/12 px-2.5 py-0.5 text-xs font-bold text-sky-200">
-                    <Star className="h-3 w-3 fill-sky-300 text-sky-300" />
-                    {r.rating}/10
-                  </span>
-                  {user?.role === 'ADMIN' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleAdminHide(r.id)}
-                        title="Ẩn bình luận"
-                        className="rounded-lg p-1 text-slate-500 transition hover:text-amber-300"
-                      >
-                        <EyeOff className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleAdminDelete(r.id)}
-                        title="Xóa bình luận"
-                        className="rounded-lg p-1 text-slate-500 transition hover:text-rose-300"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </>
-                  )}
+                <p className="mt-3 text-sm leading-relaxed text-slate-200">{r.comment}</p>
+
+                {/* Social Action Bar: Like + Reply */}
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-sky-200/8 pt-2.5">
+                  <button
+                    type="button"
+                    disabled={likingId === r.id}
+                    onClick={() => void handleToggleLike(r.id)}
+                    data-testid="review-like-btn"
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                      likedByMe
+                        ? 'border-sky-300/45 bg-sky-300/18 text-sky-200 shadow-[0_0_12px_rgba(125,211,252,0.2)]'
+                        : 'border-sky-200/12 bg-[#050d21]/75 text-slate-400 hover:border-sky-300/35 hover:text-sky-200'
+                    }`}
+                  >
+                    <ThumbsUp className={`h-3.5 w-3.5 ${likedByMe ? 'fill-sky-300/30' : ''}`} />
+                    <span>Hữu ích</span>
+                    {likesCount > 0 && <span className="font-bold">({likesCount})</span>}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenReplies((prev) => ({ ...prev, [r.id]: !prev[r.id] }))
+                    }
+                    data-testid="review-reply-toggle"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/12 bg-[#050d21]/75 px-3 py-1 text-xs font-semibold text-slate-400 transition hover:border-sky-300/35 hover:text-sky-200"
+                  >
+                    <CornerDownRight className="h-3.5 w-3.5" />
+                    <span>Trả lời{repliesCount > 0 ? ` (${repliesCount})` : ''}</span>
+                  </button>
                 </div>
+
+                {/* Threaded Replies */}
+                {isThreadOpen && (
+                  <div className="mt-3 space-y-2.5 border-l-2 border-sky-300/20 pl-3.5 sm:pl-4">
+                    {replies.map((rep) => (
+                      <div
+                        key={rep.id}
+                        data-testid="review-reply-item"
+                        className="rounded-xl border border-sky-200/10 bg-[#050d21]/70 px-3.5 py-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-400/20 text-[10px] font-bold text-indigo-200">
+                              {rep.user.name.slice(0, 1).toUpperCase()}
+                            </span>
+                            <span className="text-xs font-semibold text-sky-100">
+                              {rep.user.name}
+                            </span>
+                            {rep.user.role === 'ADMIN' && (
+                              <span className="rounded-full bg-sky-300/20 px-1.5 py-0.5 text-[9px] font-semibold text-sky-200">
+                                ADMIN
+                              </span>
+                            )}
+                            <span className="text-[10px] text-slate-500">
+                              {new Date(rep.createdAt).toLocaleDateString('vi-VN')}
+                            </span>
+                          </div>
+
+                          {(user?.id === rep.userId || user?.role === 'ADMIN') && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteReply(r.id, rep.id)}
+                              title="Xóa phản hồi"
+                              aria-label="Xóa phản hồi"
+                              className="rounded-md p-1 text-slate-500 transition hover:text-rose-300"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                          {rep.content}
+                        </p>
+                      </div>
+                    ))}
+
+                    {showReplyForm && (
+                      user ? (
+                        <form
+                          onSubmit={(e) => void handleCreateReply(e, r.id)}
+                          className="flex items-center gap-2 pt-1"
+                        >
+                          <input
+                            type="text"
+                            required
+                            minLength={2}
+                            maxLength={500}
+                            value={replyDrafts[r.id] || ''}
+                            onChange={(e) =>
+                              setReplyDrafts((prev) => ({ ...prev, [r.id]: e.target.value }))
+                            }
+                            placeholder={`Trả lời ${r.user.name}...`}
+                            data-testid="review-reply-input"
+                            className="flex-1 rounded-xl border border-sky-200/15 bg-[#040a1a]/90 px-3.5 py-2 text-xs text-white placeholder-slate-400 outline-none focus:border-sky-300/60"
+                          />
+                          <button
+                            type="submit"
+                            disabled={replySubmittingId === r.id}
+                            data-testid="review-reply-submit"
+                            className="starlight-btn inline-flex items-center gap-1 rounded-xl px-3.5 py-2 text-xs font-bold disabled:opacity-50"
+                          >
+                            {replySubmittingId === r.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Send className="h-3.5 w-3.5" />
+                            )}
+                            Gửi
+                          </button>
+                        </form>
+                      ) : (
+                        <p className="text-xs text-slate-400">
+                          <Link href="/login" className="font-semibold text-sky-300 hover:underline">
+                            Đăng nhập
+                          </Link>{' '}
+                          để trả lời bình luận này.
+                        </p>
+                      )
+                    )}
+                  </div>
+                )}
               </div>
-              <p className="mt-3 text-sm leading-relaxed text-slate-200">{r.comment}</p>
-            </div>
-          ))}
+            );
+          })}
 
           {hasMore && (
             <div className="pt-2 text-center">

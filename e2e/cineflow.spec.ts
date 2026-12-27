@@ -431,4 +431,49 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
     await submitResetBtn.click();
     await expect(page.getByText(/không hợp lệ hoặc đã hết hạn/i)).toBeVisible({ timeout: 15_000 });
   });
+
+  test('Social Reviews (v3.0): post review -> toggle Helpful like -> post & delete threaded reply', async ({
+    page,
+    request,
+  }) => {
+    // Unauthenticated guards on v3.0 social review endpoints
+    expect((await request.post('/api/reviews/fake_id/like')).status()).toBe(401);
+    expect(
+      (await request.post('/api/reviews/fake_id/replies', { data: { content: 'hello' } })).status(),
+    ).toBe(401);
+
+    // Demo login
+    await page.goto('/login');
+    await page.getByTestId('demo-login-btn').click();
+    await page.waitForURL((url) => url.pathname === '/', { timeout: 25_000 });
+
+    // Open a real movie detail page
+    await page.goto('/movies/bo-gia-web-drama-full');
+    await expect(page.getByRole('button', { name: 'Hữu ích nhất' })).toBeVisible({ timeout: 15_000 });
+
+    // Submit/update Demo review
+    const reviewText = `E2E Review v3.0 hay tuyệt ${Date.now()}`;
+    await page.locator('textarea[placeholder*="Chia sẻ cảm nhận"]').fill(reviewText);
+    await page.getByRole('button', { name: /Gửi đánh giá|Cập nhật/i }).click();
+    await expect(page.getByText(reviewText)).toBeVisible({ timeout: 15_000 });
+
+    // Locate our review card, toggle Like -> verify "(1)"
+    const card = page.locator('[data-testid="review-card"]', { hasText: reviewText }).first();
+    const likeBtn = card.getByTestId('review-like-btn');
+    await likeBtn.click();
+    await expect(likeBtn).toContainText('(1)', { timeout: 10_000 });
+
+    // Open reply input, submit threaded reply -> verify visible
+    await card.getByTestId('review-reply-toggle').click();
+    const replyText = `Phản hồi E2E ${Date.now()}`;
+    await card.getByTestId('review-reply-input').fill(replyText);
+    await card.getByTestId('review-reply-submit').click();
+    await expect(card.getByText(replyText)).toBeVisible({ timeout: 10_000 });
+
+    // Clean up reply and review so production DB stays tidy
+    await card.getByRole('button', { name: 'Xóa phản hồi' }).first().click();
+    await expect(card.getByText(replyText)).toHaveCount(0, { timeout: 10_000 });
+    await page.getByRole('button', { name: /Xóa đánh giá của tôi/i }).click();
+    await expect(page.getByText(reviewText)).toHaveCount(0, { timeout: 10_000 });
+  });
 });

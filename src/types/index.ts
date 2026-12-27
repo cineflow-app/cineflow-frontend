@@ -43,6 +43,19 @@ export interface Episode {
   thumbnailUrl: string | null;
 }
 
+export interface ReviewReplyItem {
+  id: string;
+  reviewId: string;
+  userId: string;
+  content: string;
+  createdAt: string;
+  user: {
+    id: string;
+    name: string;
+    role: 'USER' | 'ADMIN';
+  };
+}
+
 export interface ReviewItem {
   id: string;
   userId: string;
@@ -53,6 +66,10 @@ export interface ReviewItem {
   moderationNote?: string | null;
   moderatedAt?: string | null;
   createdAt: string;
+  likesCount?: number;
+  likedByMe?: boolean;
+  repliesCount?: number;
+  replies?: ReviewReplyItem[];
   user: {
     id: string;
     name: string;
