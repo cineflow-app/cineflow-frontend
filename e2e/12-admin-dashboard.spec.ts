@@ -37,13 +37,16 @@ test.describe('12 — Admin Dashboard RBAC & All 4 Tabs (Catalog, Moderation, St
     await expect(page.getByRole('button', { name: /Kho phim & Phân tích/i })).toBeVisible();
     await expect(page.getByText(/Đồng bộ hàng loạt phim thật/i)).toBeVisible({ timeout: 15_000 });
 
-    // Tab 2: Kiểm duyệt Bình luận — test filter buttons
+    // Tab 2: Kiểm duyệt Bình luận — test filter buttons & search form
     await page.getByRole('button', { name: /Kiểm duyệt Bình luận/i }).click();
-    await expect(page.getByRole('button', { name: /Đang hiển thị/i })).toBeVisible({
+    await expect(page.getByRole('button', { name: /^Hiển thị \(/i })).toBeVisible({
       timeout: 15_000,
     });
-    await page.getByRole('button', { name: /Đã ẩn/i }).click();
-    await page.getByRole('button', { name: /Tất cả/i }).first().click();
+    await page.getByRole('button', { name: /^Hiển thị \(/i }).click();
+    await page.getByRole('button', { name: /^Đã ẩn \(/i }).click();
+    await page.getByRole('button', { name: /^Tất cả \(/i }).click();
+    await page.getByPlaceholder('Tìm nội dung, phim, user...').fill('Anime');
+    await page.getByRole('button', { name: 'Lọc', exact: true }).click();
 
     // Tab 3: Sức khỏe Luồng phát — verify batch scan button
     await page.getByRole('button', { name: /Sức khỏe Luồng phát/i }).click();
@@ -60,6 +63,7 @@ test.describe('12 — Admin Dashboard RBAC & All 4 Tabs (Catalog, Moderation, St
       await page.getByRole('button', { name: lvl, exact: true }).click();
     }
     await page.getByRole('button', { name: 'Làm mới' }).click();
-    await expect(page.getByRole('button', { name: /Chạy Cron Quét Ngay/i })).toBeVisible();
+    await page.getByRole('button', { name: /Chạy Cron Quét Ngay/i }).click();
+    await expect(page.getByText(/Cron quét xong/i)).toBeVisible({ timeout: 30_000 });
   });
 });
