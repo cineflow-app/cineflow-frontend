@@ -3,6 +3,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  Clock,
+  Film,
+  Heart,
   KeyRound,
   Laptop,
   Link2,
@@ -10,6 +13,7 @@ import {
   LogOut,
   Save,
   ShieldCheck,
+  Sparkles,
   Trash2,
   User as UserIcon,
 } from 'lucide-react';
@@ -29,6 +33,16 @@ interface LinkedSocialAccount {
   createdAt: string;
 }
 
+interface CinemaStats {
+  watchedCount: number;
+  completedCount: number;
+  totalWatchMinutes: number;
+  watchlistCount: number;
+  reviewsCount: number;
+  playlistsCount: number;
+  favoriteGenres: Array<{ name: string; count: number }>;
+}
+
 export default function AccountPage() {
   const { user, loading: authLoading, refreshUser } = useAuth();
   const { toast } = useToast();
@@ -45,11 +59,12 @@ export default function AccountPage() {
   const [loadingSessions, setLoadingSessions] = useState(true);
   const [linkedAccounts, setLinkedAccounts] = useState<LinkedSocialAccount[]>([]);
   const [configuredProviders, setConfiguredProviders] = useState<Record<string, boolean>>({});
+  const [cinemaStats, setCinemaStats] = useState<CinemaStats | null>(null);
 
   const loadSessions = async () => {
     setLoadingSessions(true);
     try {
-      const [sessionsRes, accountsRes, providersRes] = await Promise.all([
+      const [sessionsRes, accountsRes, providersRes, statsRes] = await Promise.all([
         apiFetch<{ sessions: UserSession[] }>('/api/auth/sessions'),
         apiFetch<{ accounts: LinkedSocialAccount[] }>('/api/auth/oauth/accounts').catch(() => ({
           accounts: [],
@@ -60,6 +75,7 @@ export default function AccountPage() {
           discord: false,
           github: false,
         })),
+        apiFetch<{ stats: CinemaStats }>('/api/auth/stats').catch(() => ({ stats: null })),
       ]);
       setSessions(sessionsRes.sessions);
       setLinkedAccounts(accountsRes.accounts);
@@ -69,6 +85,7 @@ export default function AccountPage() {
         discord: Boolean(providersRes.discord),
         github: Boolean(providersRes.github),
       });
+      setCinemaStats(statsRes.stats);
     } catch {
       setSessions([]);
     } finally {
@@ -172,6 +189,69 @@ export default function AccountPage() {
           </p>
         </div>
       </div>
+
+      {/* Personal Cinema Stats */}
+      {cinemaStats && (
+        <section data-testid="cinema-stats-section" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="glass-panel rounded-2xl p-4">
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span>Phim đã xem</span>
+              <Film className="h-4 w-4 text-sky-300" />
+            </div>
+            <p className="mt-2 text-2xl font-extrabold text-white">{cinemaStats.watchedCount}</p>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              Hoàn thành {cinemaStats.completedCount} phim
+            </p>
+          </div>
+
+          <div className="glass-panel rounded-2xl p-4">
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span>Thời gian xem</span>
+              <Clock className="h-4 w-4 text-emerald-300" />
+            </div>
+            <p className="mt-2 text-2xl font-extrabold text-white">
+              {cinemaStats.totalWatchMinutes >= 60
+                ? `${(cinemaStats.totalWatchMinutes / 60).toFixed(1)}h`
+                : `${cinemaStats.totalWatchMinutes}m`}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-400">Dưới bầu trời sao CineFlow</p>
+          </div>
+
+          <div className="glass-panel rounded-2xl p-4">
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span>Yêu thích & Bộ sưu tập</span>
+              <Heart className="h-4 w-4 text-rose-300" />
+            </div>
+            <p className="mt-2 text-2xl font-extrabold text-white">
+              {cinemaStats.watchlistCount} / {cinemaStats.playlistsCount}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              {cinemaStats.reviewsCount} đánh giá đã chia sẻ
+            </p>
+          </div>
+
+          <div className="glass-panel rounded-2xl p-4">
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span>Gu thể loại nổi bật</span>
+              <Sparkles className="h-4 w-4 text-amber-300" />
+            </div>
+            {cinemaStats.favoriteGenres.length > 0 ? (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {cinemaStats.favoriteGenres.slice(0, 3).map((g) => (
+                  <span
+                    key={g.name}
+                    className="rounded-full border border-sky-300/30 bg-sky-300/12 px-2.5 py-0.5 text-[11px] font-semibold text-sky-200"
+                  >
+                    {g.name}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-slate-400">Xem vài phim để khám phá gu của bạn</p>
+            )}
+          </div>
+        </section>
+      )}
 
       <div className="grid gap-6 md:grid-cols-2">
         {/* Profile Name */}

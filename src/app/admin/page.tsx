@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
   Activity,
+  Cpu,
   Download,
   Film,
   Layers,
@@ -26,6 +27,7 @@ import { SmartImage } from '@/components/ui/SmartImage';
 import { AdminAnalyticsDashboard } from '@/components/admin/AdminAnalyticsDashboard';
 import { AdminReviewsModeration } from '@/components/admin/AdminReviewsModeration';
 import { AdminStreamHealth } from '@/components/admin/AdminStreamHealth';
+import { AdminObservability } from '@/components/admin/AdminObservability';
 import type { ArchiveMovieItem, Episode, Genre, Movie } from '@/types';
 
 const EMPTY_FORM = {
@@ -46,7 +48,7 @@ const EMPTY_FORM = {
 export default function AdminPage() {
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState<'catalog' | 'reviews' | 'streams'>('catalog');
+  const [activeTab, setActiveTab] = useState<'catalog' | 'reviews' | 'streams' | 'observability'>('catalog');
   const [movies, setMovies] = useState<Movie[]>([]);
   const [genres, setGenres] = useState<Genre[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -283,6 +285,7 @@ export default function AdminPage() {
               { id: 'catalog', label: 'Kho phim & Phân tích', icon: Film },
               { id: 'reviews', label: 'Kiểm duyệt Bình luận', icon: MessageSquare },
               { id: 'streams', label: 'Sức khỏe Luồng phát', icon: Activity },
+              { id: 'observability', label: 'Giám sát & Cron', icon: Cpu },
             ] as const
           ).map((tab) => {
             const Icon = tab.icon;
@@ -307,6 +310,7 @@ export default function AdminPage() {
 
       {activeTab === 'reviews' && <AdminReviewsModeration />}
       {activeTab === 'streams' && <AdminStreamHealth movies={movies} />}
+      {activeTab === 'observability' && <AdminObservability />}
 
       {activeTab === 'catalog' && (
         <div className="space-y-8">

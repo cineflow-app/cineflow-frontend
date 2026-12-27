@@ -169,10 +169,11 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
       timeout: 15_000,
     });
 
-    // Visit Account page
+    // Visit Account page & verify Cinema Stats + Sessions
     await page.getByRole('link', { name: /Demo User/i }).click();
     await page.waitForURL((url) => url.pathname === '/account', { timeout: 15_000 });
     await expect(page.getByRole('heading', { name: 'Quản lý Tài khoản' })).toBeVisible();
+    await expect(page.getByTestId('cinema-stats-section')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText('Phiên hiện tại')).toBeVisible();
 
     // Logout cleanly
@@ -347,6 +348,12 @@ test.describe('CineFlow E2E — Full Real-User Acceptance Suite', () => {
       data: { limit: 3 },
     });
     expect(anonStreamCheck.status()).toBe(401);
+
+    // v2.7 Observability, Cron, Recommendations & Stats auth guards
+    expect((await request.get('/api/cron/stream-health')).status()).toBe(401);
+    expect((await request.get('/api/observability/summary')).status()).toBe(401);
+    expect((await request.get('/api/movies/recommendations')).status()).toBe(401);
+    expect((await request.get('/api/auth/stats')).status()).toBe(401);
   });
 
   test('Watch Party: create room -> send live chat & reaction -> close room cleanly', async ({

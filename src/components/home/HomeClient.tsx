@@ -76,6 +76,8 @@ export function HomeClient({
     () => (initialGenres.length ? initialGenres : getCached<Genre[]>('genres:all') || []),
   );
   const [history, setHistory] = useState<WatchHistoryItem[]>([]);
+  const [forYouMovies, setForYouMovies] = useState<Movie[]>([]);
+  const [forYouGenres, setForYouGenres] = useState<string[]>([]);
   const [vnYoutubeMovies, setVnYoutubeMovies] = useState<YoutubeMovieItem[]>(
     () => getCached<YoutubeMovieItem[]>('youtube:vn') || [],
   );
@@ -127,11 +129,26 @@ export function HomeClient({
   useEffect(() => {
     if (!user) {
       setHistory([]);
+      setForYouMovies([]);
+      setForYouGenres([]);
       return;
     }
-    void apiFetch<{ history: WatchHistoryItem[] }>('/api/history')
-      .then((d) => setHistory(d.history.slice(0, 10)))
-      .catch(() => setHistory([]));
+    void Promise.all([
+      apiFetch<{ history: WatchHistoryItem[] }>('/api/history')
+        .then((d) => setHistory(d.history.slice(0, 10)))
+        .catch(() => setHistory([])),
+      apiFetch<{ movies: Movie[]; topGenres: string[]; personalized: boolean }>(
+        '/api/movies/recommendations?limit=10',
+      )
+        .then((d) => {
+          setForYouMovies(d.movies);
+          setForYouGenres(d.topGenres || []);
+        })
+        .catch(() => {
+          setForYouMovies([]);
+          setForYouGenres([]);
+        }),
+    ]);
   }, [user]);
 
   useEffect(() => {
@@ -255,18 +272,18 @@ export function HomeClient({
 
   const orderedSectionKeys = useMemo(() => {
     if (sectionOrder === 'anime_first') {
-      return ['continue', 'anime', 'top', 'vn', 'intl', 'genres'] as const;
+      return ['continue', 'foryou', 'anime', 'top', 'vn', 'intl', 'genres'] as const;
     }
     if (sectionOrder === 'vn_first') {
-      return ['continue', 'vn', 'anime', 'genres', 'top', 'intl'] as const;
+      return ['continue', 'foryou', 'vn', 'anime', 'genres', 'top', 'intl'] as const;
     }
     if (sectionOrder === 'intl_first') {
-      return ['continue', 'intl', 'top', 'anime', 'vn', 'genres'] as const;
+      return ['continue', 'foryou', 'intl', 'top', 'anime', 'vn', 'genres'] as const;
     }
     if (sectionOrder === 'genres_count' || sectionOrder === 'genres_az') {
-      return ['continue', 'genres', 'anime', 'top', 'vn', 'intl'] as const;
+      return ['continue', 'foryou', 'genres', 'anime', 'top', 'vn', 'intl'] as const;
     }
-    return ['continue', 'top', 'anime', 'vn', 'intl', 'genres'] as const;
+    return ['continue', 'foryou', 'top', 'anime', 'vn', 'intl', 'genres'] as const;
   }, [sectionOrder]);
 
   const resetFilters = () => {
@@ -459,6 +476,30 @@ export function HomeClient({
                         progressSeconds={item.progressSeconds}
                         durationSeconds={item.durationSeconds}
                         directWatch
+                        onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
+                      />
+                    </div>
+                  ))}
+                </MovieRow>
+              );
+            }
+
+            if (sectionKey === 'foryou' && user && forYouMovies.length > 0) {
+              return (
+                <MovieRow
+                  key="foryou"
+                  title="Dành riêng cho bạn"
+                  subtitle={
+                    forYouGenres.length > 0
+                      ? `Đề xuất cá nhân hóa theo gu xem của bạn: ${forYouGenres.join(' • ')}`
+                      : 'Gợi ý thông minh được chọn lọc riêng cho tài khoản của bạn'
+                  }
+                  icon={<Sparkles className="h-5 w-5 text-sky-300" />}
+                >
+                  {forYouMovies.map((m) => (
+                    <div key={m.id} className="w-44 shrink-0 snap-start sm:w-48">
+                      <MovieCard
+                        movie={m}
                         onPreview={(movie) => setPreviewTarget({ kind: 'local', movie })}
                       />
                     </div>
