@@ -41,11 +41,15 @@ export default function PlaylistDetailPage() {
 
   const removeMovie = async (movieId: string) => {
     if (!playlist) return;
-    await apiFetch(`/api/playlists/${playlist.id}/movies/${movieId}`, { method: 'DELETE' });
-    setPlaylist((prev) =>
-      prev ? { ...prev, movies: prev.movies.filter((m) => m.id !== movieId) } : null,
-    );
-    toast('Đã gỡ phim khỏi bộ sưu tập.', 'info');
+    try {
+      await apiFetch(`/api/playlists/${playlist.id}/movies/${movieId}`, { method: 'DELETE' });
+      setPlaylist((prev) =>
+        prev ? { ...prev, movies: prev.movies.filter((m) => m.id !== movieId) } : null,
+      );
+      toast('Đã gỡ phim khỏi bộ sưu tập.', 'info');
+    } catch {
+      toast('Không thể gỡ phim khỏi bộ sưu tập.', 'error');
+    }
   };
 
   if (loading) {
@@ -128,6 +132,7 @@ export default function PlaylistDetailPage() {
                 <button
                   type="button"
                   onClick={() => void removeMovie(m.id)}
+                  aria-label="Gỡ khỏi bộ sưu tập"
                   title="Gỡ khỏi bộ sưu tập"
                   className="absolute top-2.5 left-2.5 z-10 rounded-full border border-sky-200/15 bg-[#040a1a]/80 p-1.5 text-slate-200 backdrop-blur-md transition hover:bg-rose-600 hover:text-white"
                 >

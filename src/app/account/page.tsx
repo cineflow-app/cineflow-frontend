@@ -142,17 +142,25 @@ export default function AccountPage() {
   };
 
   const handleRevokeSession = async (id: string) => {
-    await apiFetch(`/api/auth/sessions/${id}`, { method: 'DELETE' });
-    setSessions((prev) => prev.filter((s) => s.id !== id));
-    toast('Đã đăng xuất thiết bị khỏi tài khoản.', 'info');
+    try {
+      await apiFetch(`/api/auth/sessions/${id}`, { method: 'DELETE' });
+      setSessions((prev) => prev.filter((s) => s.id !== id));
+      toast('Đã đăng xuất thiết bị khỏi tài khoản.', 'info');
+    } catch {
+      toast('Không thể thu hồi phiên đăng nhập.', 'error');
+    }
   };
 
   const handleRevokeOthers = async () => {
-    const res = await apiFetch<{ revokedCount: number }>('/api/auth/sessions', {
-      method: 'DELETE',
-    });
-    toast(`Đã đăng xuất ${res.revokedCount} thiết bị khác.`, 'info');
-    await loadSessions();
+    try {
+      const res = await apiFetch<{ revokedCount: number }>('/api/auth/sessions', {
+        method: 'DELETE',
+      });
+      toast(`Đã đăng xuất ${res.revokedCount} thiết bị khác.`, 'info');
+      await loadSessions();
+    } catch {
+      toast('Không thể đăng xuất các thiết bị khác.', 'error');
+    }
   };
 
   if (authLoading) {

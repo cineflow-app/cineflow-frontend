@@ -107,8 +107,9 @@ export default function WatchPartyRoomPage() {
   }, [fetchRoomState, user?.id]);
 
   // Incremental live polling every 2s while tab is visible & room is active
+  const isRoomActive = Boolean(room?.isActive);
   useEffect(() => {
-    if (!room || !room.isActive) return;
+    if (!isRoomActive) return;
 
     const timer = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
@@ -116,7 +117,7 @@ export default function WatchPartyRoomPage() {
     }, 2000);
 
     return () => clearInterval(timer);
-  }, [room?.isActive, fetchRoomState, room]);
+  }, [isRoomActive, fetchRoomState]);
 
   // Auto-scroll chat container to latest message
   useEffect(() => {

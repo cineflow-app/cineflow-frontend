@@ -21,6 +21,7 @@ export default function WatchlistPage() {
       setLoading(true);
       void apiFetch<{ watchlist: WatchlistItem[] }>('/api/watchlist')
         .then((d) => setItems(d.watchlist))
+        .catch(() => setItems([]))
         .finally(() => setLoading(false));
     } else if (!authLoading) {
       setLoading(false);
@@ -28,9 +29,13 @@ export default function WatchlistPage() {
   }, [user, authLoading]);
 
   const remove = async (movieId: string) => {
-    await apiFetch(`/api/watchlist/${movieId}`, { method: 'DELETE' });
-    setItems((prev) => prev.filter((i) => i.movieId !== movieId));
-    toast('Đã bỏ phim khỏi danh sách yêu thích.', 'info');
+    try {
+      await apiFetch(`/api/watchlist/${movieId}`, { method: 'DELETE' });
+      setItems((prev) => prev.filter((i) => i.movieId !== movieId));
+      toast('Đã bỏ phim khỏi danh sách yêu thích.', 'info');
+    } catch {
+      toast('Không thể bỏ phim khỏi danh sách yêu thích.', 'error');
+    }
   };
 
   if (!authLoading && !user) {
@@ -66,7 +71,9 @@ export default function WatchlistPage() {
             <div key={item.id} className="relative">
               <MovieCard movie={item.movie} />
               <button
-                onClick={() => remove(item.movieId)}
+                type="button"
+                onClick={() => void remove(item.movieId)}
+                aria-label="Bỏ yêu thích"
                 title="Bỏ yêu thích"
                 className="absolute top-2.5 left-2.5 z-10 rounded-full border border-sky-200/15 bg-[#040a1a]/80 p-1.5 text-slate-200 backdrop-blur-md transition hover:bg-rose-600 hover:text-white"
               >

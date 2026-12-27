@@ -23,6 +23,8 @@ export default function HistoryPage() {
     try {
       const d = await apiFetch<{ history: WatchHistoryItem[] }>('/api/history');
       setItems(d.history);
+    } catch {
+      setItems([]);
     } finally {
       setLoading(false);
     }
@@ -37,16 +39,24 @@ export default function HistoryPage() {
   }, [user, authLoading]);
 
   const removeOne = async (movieId: string) => {
-    await apiFetch(`/api/history/${movieId}`, { method: 'DELETE' });
-    setItems((prev) => prev.filter((i) => i.movieId !== movieId));
-    toast('Đã xóa phim khỏi lịch sử xem.', 'info');
+    try {
+      await apiFetch(`/api/history/${movieId}`, { method: 'DELETE' });
+      setItems((prev) => prev.filter((i) => i.movieId !== movieId));
+      toast('Đã xóa phim khỏi lịch sử xem.', 'info');
+    } catch {
+      toast('Không thể xóa phim khỏi lịch sử xem.', 'error');
+    }
   };
 
   const clearAll = async () => {
-    await apiFetch('/api/history', { method: 'DELETE' });
-    setItems([]);
-    setConfirmClearOpen(false);
-    toast('Đã xóa toàn bộ lịch sử xem.', 'info');
+    try {
+      await apiFetch('/api/history', { method: 'DELETE' });
+      setItems([]);
+      setConfirmClearOpen(false);
+      toast('Đã xóa toàn bộ lịch sử xem.', 'info');
+    } catch {
+      toast('Không thể xóa toàn bộ lịch sử xem.', 'error');
+    }
   };
 
   if (!authLoading && !user) {
@@ -103,7 +113,9 @@ export default function HistoryPage() {
                 directWatch
               />
               <button
-                onClick={() => removeOne(item.movieId)}
+                type="button"
+                onClick={() => void removeOne(item.movieId)}
+                aria-label="Xóa khỏi lịch sử"
                 title="Xóa khỏi lịch sử"
                 className="absolute top-2.5 left-2.5 z-10 rounded-full border border-sky-200/15 bg-[#040a1a]/80 p-1.5 text-slate-200 backdrop-blur-md transition hover:bg-rose-600 hover:text-white"
               >

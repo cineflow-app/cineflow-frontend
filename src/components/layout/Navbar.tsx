@@ -144,6 +144,7 @@ export function Navbar() {
                 )}
               </Link>
               <button
+                type="button"
                 onClick={handleLogout}
                 className="hidden items-center gap-1.5 rounded-full border border-sky-200/15 bg-slate-900/60 px-3.5 py-1.5 text-sm text-slate-200 transition hover:border-sky-300/35 hover:bg-sky-950/60 hover:text-white sm:flex"
               >
@@ -263,6 +264,7 @@ export function Navbar() {
             <div className="mt-2 border-t border-sky-200/10 pt-3">
               {user ? (
                 <button
+                  type="button"
                   onClick={handleLogout}
                   className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-sky-200/15 bg-sky-950/40 py-2.5 text-sm font-medium text-sky-100 transition hover:border-sky-300/40"
                 >

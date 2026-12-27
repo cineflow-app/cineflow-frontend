@@ -6,6 +6,7 @@ import { FolderHeart, Globe2, Lock, Plus, Share2, Trash2 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/ui/ToastProvider';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SmartImage } from '@/components/ui/SmartImage';
 import type { PlaylistSummary } from '@/types';
 
@@ -76,6 +77,7 @@ function PlaylistCard({
               <button
                 type="button"
                 onClick={() => onShare(playlist.slug)}
+                aria-label="Sao chép link chia sẻ"
                 title="Sao chép link chia sẻ"
                 className="rounded-lg border border-white/10 p-1.5 text-slate-300 hover:border-sky-300/40 hover:text-sky-200"
               >
@@ -86,6 +88,7 @@ function PlaylistCard({
               <button
                 type="button"
                 onClick={() => onDelete(playlist.id)}
+                aria-label="Xóa bộ sưu tập"
                 title="Xóa bộ sưu tập"
                 className="rounded-lg border border-white/10 p-1.5 text-slate-400 hover:border-rose-400/40 hover:text-rose-300"
               >
@@ -109,6 +112,7 @@ export default function PlaylistsPage() {
   const [description, setDescription] = useState('');
   const [isPublic, setIsPublic] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     setLoading(true);
@@ -160,6 +164,7 @@ export default function PlaylistsPage() {
       await apiFetch(`/api/playlists/${id}`, { method: 'DELETE' });
       setMine((prev) => prev.filter((p) => p.id !== id));
       setCommunity((prev) => prev.filter((p) => p.id !== id));
+      setPendingDeleteId(null);
       toast('Đã xóa bộ sưu tập.', 'info');
     } catch {
       toast('Không thể xóa bộ sưu tập.', 'error');
@@ -245,7 +250,7 @@ export default function PlaylistsPage() {
                     playlist={pl}
                     canManage
                     onShare={handleShare}
-                    onDelete={handleDelete}
+                    onDelete={(id) => setPendingDeleteId(id)}
                   />
                 ))}
               </div>
@@ -283,12 +288,23 @@ export default function PlaylistsPage() {
                 playlist={pl}
                 canManage={Boolean(user && pl.owner?.id === user.id)}
                 onShare={handleShare}
-                onDelete={handleDelete}
+                onDelete={(id) => setPendingDeleteId(id)}
               />
             ))}
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteId)}
+        title="Xóa bộ sưu tập này?"
+        description="Bộ sưu tập sẽ bị xóa vĩnh viễn khỏi tài khoản của bạn. Các phim bên trong vẫn còn nguyên trên CineFlow."
+        confirmLabel="Xóa bộ sưu tập"
+        onCancel={() => setPendingDeleteId(null)}
+        onConfirm={() => {
+          if (pendingDeleteId) void handleDelete(pendingDeleteId);
+        }}
+      />
     </div>
   );
 }

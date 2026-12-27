@@ -121,11 +121,15 @@ export function MovieReviews({ movieId }: MovieReviewsProps) {
   };
 
   const handleDeleteOwn = async () => {
-    await apiFetch(`/api/reviews/${movieId}`, { method: 'DELETE' });
-    setComment('');
-    setMyReview(null);
-    toast('Đã xóa đánh giá của bạn.', 'info');
-    await loadReviews(1, false, sort);
+    try {
+      await apiFetch(`/api/reviews/${movieId}`, { method: 'DELETE' });
+      setComment('');
+      setMyReview(null);
+      toast('Đã xóa đánh giá của bạn.', 'info');
+      await loadReviews(1, false, sort);
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : 'Không thể xóa đánh giá.', 'error');
+    }
   };
 
   const handleToggleLike = async (reviewId: string) => {
